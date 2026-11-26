@@ -1,0 +1,15 @@
+{
+  "name": "torneo-tenis-mesa-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Gestor de torneos de tenis de mesa: backend (Express + Supabase) + frontend (React + Vite + Tailwind)",
+  "scripts": {
+    "install:all": "npm install && npm install --prefix backend && npm install --prefix frontend",
+    "dev": "concurrently -n API,WEB -c red,cyan \"npm run dev --prefix backend\" \"npm run dev --prefix frontend\"",
+    "build": "npm run build --prefix frontend",
+    "start": "npm start --prefix backend"
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.1"
+  }
+}
