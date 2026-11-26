@@ -46,6 +46,31 @@ export async function verifyToken(req, res, next) {
   next();
 }
 
+export async function optionalVerifyToken(req, _res, next) {
+  const authHeader = req.headers.authorization;
+  if (!authHeader) return next();
+
+  const [type, token] = authHeader.split(' ');
+  if (type !== 'Bearer' || !token) return next();
+
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const { data, error } = await supabaseAdmin
+      .from('usuarios')
+      .select('id, username, estado, rol:roles ( nombre )')
+      .eq('id', decoded.id)
+      .limit(1);
+
+    const u = !error && data && data[0];
+    if (u && u.estado === 'activo') {
+      req.user = { id: u.id, username: u.username, rol: u.rol?.nombre };
+    }
+  } catch {
+    // El acceso público sigue disponible si el token expiró o es inválido.
+  }
+  next();
+}
+
 export function authorizeRoles(...allowedRoles) {
   return (req, res, next) => {
     if (!req.user) {

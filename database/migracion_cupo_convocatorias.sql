@@ -30,8 +30,7 @@ begin
    where convocatoria_id = p_convocatoria_id and usuario_id = p_usuario_id;
 
   if found then
-    return next v_inscripcion;
-    return;
+    raise exception using errcode = 'P0001', message = 'Ya estás inscrito en esta convocatoria';
   end if;
 
   select count(*) into v_total

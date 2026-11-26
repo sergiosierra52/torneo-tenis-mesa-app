@@ -239,7 +239,9 @@ begin
   end if;
   select * into v_inscripcion from public.inscripciones_convocatoria
    where convocatoria_id = p_convocatoria_id and usuario_id = p_usuario_id;
-  if found then return next v_inscripcion; return; end if;
+  if found then
+    raise exception using errcode = 'P0001', message = 'Ya estás inscrito en esta convocatoria';
+  end if;
   select count(*) into v_total from public.inscripciones_convocatoria where convocatoria_id = p_convocatoria_id;
   if v_total >= v_convocatoria.cupo then
     raise exception using errcode = 'P0001', message = 'El cupo de este torneo ya está completo';

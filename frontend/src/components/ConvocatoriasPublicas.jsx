@@ -19,13 +19,16 @@ export default function ConvocatoriasPublicas() {
     finally { setCargando(false); }
   }, [toast]);
 
-  useEffect(() => { cargar(); }, [cargar]);
+  useEffect(() => { cargar(); }, [cargar, user]);
 
   const inscribir = async (id) => {
     setInscribiendo(id);
     try {
       await api.post(`/convocatorias/${id}/inscripciones`);
       toast('Inscripción confirmada.', 'ok');
+      setLista((actual) => actual.map((torneo) => torneo.id === id
+        ? { ...torneo, inscrito: true, inscritos: torneo.inscritos + 1 }
+        : torneo));
       await cargar();
     } catch (e) { toast(e.message, 'error'); }
     finally { setInscribiendo(''); }
@@ -51,8 +54,8 @@ export default function ConvocatoriasPublicas() {
                 {torneo.descripcion && <p className="convocatoria-descripcion">{torneo.descripcion}</p>}
               </div>
               {user ? (
-                <button className="btn-primary btn-sm" type="button" disabled={inscribiendo === torneo.id || torneo.inscritos >= torneo.cupo} onClick={() => inscribir(torneo.id)}>
-                  <UserRoundPlus size={15} />{torneo.inscritos >= torneo.cupo ? 'Cupo completo' : inscribiendo === torneo.id ? 'Inscribiendo…' : 'Inscribirme'}
+                <button className="btn-primary btn-sm" type="button" disabled={inscribiendo === torneo.id || torneo.inscrito || torneo.inscritos >= torneo.cupo} onClick={() => inscribir(torneo.id)}>
+                  <UserRoundPlus size={15} />{torneo.inscrito ? 'Ya inscrito' : torneo.inscritos >= torneo.cupo ? 'Cupo completo' : inscribiendo === torneo.id ? 'Inscribiendo…' : 'Inscribirme'}
                 </button>
               ) : <span className="hint convocatoria-login">Crea una cuenta o inicia sesión para inscribirte.</span>}
             </article>

@@ -5,7 +5,7 @@ import {
 import { createAuditLog } from '../services/auditService.js';
 import { handle } from '../utils/http.js';
 
-export const getPublicas = handle(async (_req, res) => res.json(await listPublicas()));
+export const getPublicas = handle(async (req, res) => res.json(await listPublicas(req.user?.id)));
 export const getAdmin = handle(async (_req, res) => res.json(await listAdmin()));
 
 export const postConvocatoria = handle(async (req, res) => {

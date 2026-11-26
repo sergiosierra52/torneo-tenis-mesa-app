@@ -4,11 +4,30 @@ import { idTexto, texto } from '../utils/validators.js';
 
 const CAMPOS = 'id, nombre, descripcion, fecha, lugar, cupo, publicada, created_at';
 
-export async function listPublicas() {
+export async function listPublicas(usuarioId) {
   const { data, error } = await supabaseAdmin.from('convocatorias')
     .select(`${CAMPOS}, inscripciones_convocatoria(count)`).eq('publicada', true).order('fecha', { ascending: true });
   check(error);
-  return data.map(({ inscripciones_convocatoria: rows, ...torneo }) => ({ ...torneo, inscritos: rows?.[0]?.count || 0 }));
+
+  let idsInscritos = new Set();
+  if (usuarioId) {
+    const ids = data.map((torneo) => torneo.id);
+    if (ids.length) {
+      const { data: inscripciones, error: errorInscripciones } = await supabaseAdmin
+        .from('inscripciones_convocatoria')
+        .select('convocatoria_id')
+        .eq('usuario_id', usuarioId)
+        .in('convocatoria_id', ids);
+      check(errorInscripciones);
+      idsInscritos = new Set((inscripciones || []).map((fila) => fila.convocatoria_id));
+    }
+  }
+
+  return data.map(({ inscripciones_convocatoria: rows, ...torneo }) => ({
+    ...torneo,
+    inscritos: rows?.[0]?.count || 0,
+    inscrito: idsInscritos.has(torneo.id)
+  }));
 }
 
 export async function listAdmin() {
