@@ -40,20 +40,49 @@ export default function ExportBar({ s, vista }) {
 
       const seccion = async (id, titulo) => {
         const el = document.getElementById(id);
-        if (!el) return;
+        if (!el) return false;
         const canvas = await html2canvas(el, { backgroundColor: BG, scale: 2 });
-        const w = ancho - 80, h = w * (canvas.height / canvas.width);
-        if (y + 30 > alto - 40) { doc.addPage(); y = 40; }
-        doc.setFontSize(14); doc.text(titulo, 40, y); y += 12;
-        if (y + h > alto - 40) { doc.addPage(); y = 40; }
-        doc.addImage(canvas.toDataURL('image/png'), 'PNG', 40, y, w, h); y += h + 30;
+        const w = ancho - 80;
+        const escala = canvas.width / w;
+        let origenY = 0;
+        let continuacion = false;
+
+        while (origenY < canvas.height) {
+          if (y + 35 > alto - 40) { doc.addPage(); y = 40; }
+          doc.setFontSize(14);
+          doc.text(continuacion ? `${titulo} (continuación)` : titulo, 40, y);
+          y += 20;
+
+          const altoDisponible = alto - 40 - y;
+          const altoRecorte = Math.min(canvas.height - origenY, Math.floor(altoDisponible * escala));
+          const paginaCanvas = document.createElement('canvas');
+          paginaCanvas.width = canvas.width;
+          paginaCanvas.height = altoRecorte;
+          paginaCanvas.getContext('2d').drawImage(
+            canvas, 0, origenY, canvas.width, altoRecorte,
+            0, 0, canvas.width, altoRecorte
+          );
+          const altoImagen = altoRecorte / escala;
+          doc.addImage(paginaCanvas.toDataURL('image/png'), 'PNG', 40, y, w, altoImagen);
+          origenY += altoRecorte;
+          continuacion = true;
+
+          if (origenY < canvas.height) { doc.addPage(); y = 40; }
+          else y += altoImagen + 30;
+        }
+        return true;
       };
       // Ambas secciones existen en el DOM aunque una esté oculta; se muestran un instante para capturarlas
       const ocultas = [...document.querySelectorAll('#seccionGrupos.hidden-view, #seccionBracket.hidden-view')];
       ocultas.forEach((e) => e.classList.remove('hidden-view'));
       try {
-        if (s.groups.length) await seccion('panelGruposExport', 'Fase de Grupos');
-        if (s.bracket) { doc.addPage(); y = 40; await seccion('panelBracketExport', 'Cuadro de Eliminación Directa'); }
+        const gruposExportados = s.groups.length
+          ? await seccion('panelGruposExport', 'Fase de Grupos')
+          : false;
+        if (s.bracket) {
+          if (gruposExportados) { doc.addPage(); y = 40; }
+          await seccion('panelBracketExport', 'Cuadro de Eliminación Directa');
+        }
       } finally { ocultas.forEach((e) => e.classList.add('hidden-view')); }
       doc.save('resumen-torneo-tenis-mesa.pdf');
     } finally { setBusy(''); }
