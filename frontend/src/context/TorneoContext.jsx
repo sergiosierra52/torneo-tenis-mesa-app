@@ -109,9 +109,11 @@ export function TorneoProvider({ children }) {
       const guardado = await api.put('/torneos/' + rec.id, rec);
       upsertHistorial(guardado);
       setSaveStatus('idle');
+      return true;
     } catch (e) {
       setSaveStatus('error');
       toast('No se pudo guardar en el servidor: ' + e.message, 'error', 6000);
+      return false;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -357,6 +359,17 @@ export function TorneoProvider({ children }) {
     if (rec && rec.status !== 'finalizado') await borrarRemoto(id);
   };
 
+  /** Finaliza el torneo actual, conserva el resultado en el historial y vuelve al registro. */
+  const finalizarTorneo = async () => {
+    const s = tRef.current;
+    if (!s.champion) return { ok: false, error: 'Debes definir al campeón antes de finalizar el torneo.' };
+    const guardado = await guardarServidor(s);
+    if (!guardado) return { ok: false, error: 'No se pudo guardar el torneo finalizado.' };
+    setNav({ admin: false, vista: null });
+    setTB(E.estadoInicial());
+    return { ok: true };
+  };
+
   /* ───────── Resultados y cuadro ───────── */
   const resultadoGrupo = (gid, mid, s1, s2) => mutar((s) => E.registrarResultadoGrupo(s, gid, mid, s1, s2));
   const borrarResultadoGrupo = (gid, mid) => mutar((s) => E.borrarResultadoGrupo(s, gid, mid));
@@ -434,7 +447,7 @@ export function TorneoProvider({ children }) {
     inscribir, inscribirGuardados, cargarConvocatoria, quitarInscrito, actualizarJugador, crearJugadorRegistro, eliminarJugadorRegistro,
     crearCategoria, renombrarCategoria, moverCategoria, eliminarCategoria,
     // torneo
-    sortear, rehacerSorteo, volverAlRegistro, reiniciar,
+    sortear, rehacerSorteo, volverAlRegistro, reiniciar, finalizarTorneo,
     resultadoGrupo, borrarResultadoGrupo, avanzarACuadro, resultadoBracket, borrarResultadoBracket,
     aplicarClasificacion, restablecerOrden, aplicarAjusteGrupos, analizarProvisional, setNombreTorneo, mutar,
     // historial / respaldo
