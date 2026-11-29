@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, ListOrdered, Shuffle, RotateCcw, Flag } from 'lucide-react';
+import { ArrowLeft, ListOrdered, Shuffle, RotateCcw } from 'lucide-react';
 import { useTorneo } from '../context/TorneoContext.jsx';
 import { useUI } from '../context/UIContext.jsx';
 import { tituloRonda } from '../lib/util.js';
@@ -48,7 +48,6 @@ function Cruce({ match, r, ronda, span, i, s, readOnly }) {
 /* PASO 3 · Cuadro de eliminación directa. `readOnly` = rol usuario */
 export default function BracketView({ s, readOnly, onEditarClasificados, onRehacer, onVerGrupos }) {
   const T = useTorneo();
-  const { confirmar, toast } = useUI();
   if (!s.bracket) return null;
   const rounds = s.bracket.rounds;
   const numRounds = rounds.length;
@@ -61,23 +60,6 @@ export default function BracketView({ s, readOnly, onEditarClasificados, onRehac
 
   const campeon = s.champion ? T.jugadorDe(s, s.champion) : null;
   const colTrofeo = numRounds * 2 + 1;
-
-  const finalizar = async () => {
-    if (!s.champion) {
-      toast('Debes definir al campeón antes de finalizar el torneo.', 'info');
-      return;
-    }
-    const ok = await confirmar({
-      titulo: '¿Fin del torneo?',
-      textoOk: 'Sí, finalizar',
-      peligro: false,
-      mensaje: `Se finalizará el torneo con ${campeon.name} como campeón. El resultado quedará en el historial y volverás a la pantalla principal.`
-    });
-    if (!ok) return;
-    const resultado = await T.finalizarTorneo();
-    if (resultado.ok) toast('Torneo finalizado correctamente.', 'ok');
-    else toast(resultado.error, 'error');
-  };
 
   return (
     <section>
@@ -93,7 +75,6 @@ export default function BracketView({ s, readOnly, onEditarClasificados, onRehac
           <button className="btn-outline btn-sm" onClick={onVerGrupos}><ArrowLeft size={15} /> Ver fase de grupos</button>
           <button className="btn-outline btn-sm" onClick={onEditarClasificados}><ListOrdered size={15} /> Editar clasificados</button>
           <button className="btn-outline btn-sm" onClick={onRehacer}><Shuffle size={15} /> Rehacer sorteo</button>
-          <button className="btn-primary btn-sm" onClick={finalizar} disabled={!s.champion} title={!s.champion ? 'Primero define al campeón' : 'Finalizar torneo y volver al registro'}><Flag size={15} /> Fin de torneo</button>
         </div>
       )}
 

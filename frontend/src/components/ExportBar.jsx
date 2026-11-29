@@ -1,14 +1,30 @@
 import { useState } from 'react';
-import { ImageDown, FileDown } from 'lucide-react';
+import { ImageDown, FileDown, Flag } from 'lucide-react';
 import { calcularSubcampeon } from '../lib/engine.js';
 import { useTorneo } from '../context/TorneoContext.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
+import { useUI } from '../context/UIContext.jsx';
 
 const BG = '#0a1628';
 
 /* Exportación a PNG (vista actual) y PDF (grupos + cuadro) */
 export default function ExportBar({ s, vista }) {
-  const { nombreDe } = useTorneo();
+  const { nombreDe, finalizarTorneo } = useTorneo();
+  const { isAdmin } = useAuth();
+  const { confirmar, toast } = useUI();
   const [busy, setBusy] = useState('');
+
+  const finalizar = async () => {
+    const ok = await confirmar({
+      titulo: '¿Fin del torneo?',
+      textoOk: 'Sí, finalizar',
+      mensaje: `Se finalizará el torneo${s.champion ? ` con ${nombreDe(s, s.champion)} como campeón` : ''}. El resultado quedará en el historial y volverás a la pantalla principal.`
+    });
+    if (!ok) return;
+    const resultado = await finalizarTorneo();
+    if (resultado.ok) toast('Torneo finalizado correctamente.', 'ok');
+    else toast(resultado.error, 'error');
+  };
 
   const png = async () => {
     const el = document.getElementById(vista === 'bracket' ? 'panelBracketExport' : 'panelGruposExport');
@@ -90,6 +106,7 @@ export default function ExportBar({ s, vista }) {
 
   return (
     <div className="export-bar no-print">
+      {isAdmin && vista === 'bracket' && <button className="btn-gold" style={{ padding: '0.6rem 1.1rem', fontSize: '0.82rem' }} onClick={finalizar} disabled={!!busy} title="Finalizar torneo y volver al registro"><Flag size={16} /> Fin de torneo</button>}
       <button className="btn-outline" style={{ padding: '0.6rem 1.1rem', fontSize: '0.82rem' }} onClick={png} disabled={!!busy}><ImageDown size={16} /> {busy === 'png' ? 'Generando…' : 'Descargar cuadro (PNG)'}</button>
       <button className="btn-primary" style={{ padding: '0.6rem 1.1rem', fontSize: '0.82rem' }} onClick={pdf} disabled={!!busy}><FileDown size={16} /> {busy === 'pdf' ? 'Generando…' : 'Exportar resumen a PDF'}</button>
     </div>
