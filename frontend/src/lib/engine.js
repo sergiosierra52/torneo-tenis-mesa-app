@@ -93,6 +93,15 @@ export function generarPartidosRoundRobin(ids) {
   return m;
 }
 
+export function partidosEnOrdenDeJuego(group) {
+  if (group.playerIds.length !== 4) return group.matches;
+  const orden = [[0, 2], [1, 3], [0, 3], [1, 2], [0, 1], [2, 3]];
+  return orden.map(([a, b]) => group.matches.find((m) =>
+    (m.p1 === group.playerIds[a] && m.p2 === group.playerIds[b]) ||
+    (m.p1 === group.playerIds[b] && m.p2 === group.playerIds[a])
+  )).filter(Boolean);
+}
+
 export function calcularNumeroDeGrupos(total, modo, valor) {
   if (modo === 'porGrupos') return Math.max(1, Math.min(valor, total));
   return Math.max(1, Math.round(total / valor));

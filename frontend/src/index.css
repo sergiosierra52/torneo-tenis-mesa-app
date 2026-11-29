@@ -232,6 +232,16 @@ select option { background: var(--navy-mid); }
   color: #fff; font-size: 0.62rem; font-weight: 800; margin-right: 0.25rem;
 }
 
+.orden-partidos { margin: 0.9rem 0 1rem; padding: 0.85rem; border: 1px solid rgba(255,255,255,0.09); border-radius: 0.75rem; background: rgba(255,255,255,0.025); }
+.orden-partidos h5 { margin-bottom: 0.6rem; color: var(--gold); font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+.orden-partidos-lista { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.orden-partido { display: grid; grid-template-columns: 1.4rem 2.5rem minmax(0, 1fr) auto; align-items: center; gap: 0.4rem; padding: 0.45rem 0.55rem; border-radius: 0.5rem; background: rgba(255,255,255,0.035); font-size: 0.76rem; }
+.orden-partido-num { color: rgba(245,240,232,0.45); font-weight: 700; }
+.orden-partido strong { color: #fff; }
+.orden-partido-nombres { overflow: hidden; color: rgba(245,240,232,0.78); text-overflow: ellipsis; white-space: nowrap; }
+.orden-partido-estado { color: var(--gold); font-size: 0.66rem; font-weight: 700; text-transform: uppercase; }
+.orden-partido.jugado .orden-partido-estado { color: #6ee89a; }
+
 .celda-diagonal {
   min-width: 78px; height: 62px; border-radius: 0.5rem;
   background: repeating-linear-gradient(-45deg, rgba(255,255,255,0.04), rgba(255,255,255,0.04) 5px, transparent 5px, transparent 10px);

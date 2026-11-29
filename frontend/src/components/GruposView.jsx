@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ArrowLeftRight, ListOrdered, Shuffle, Award, Trophy, Check, RotateCcw } from 'lucide-react';
 import { useTorneo } from '../context/TorneoContext.jsx';
-import { calcularTabla, ordenManualValido, todosLosPartidosJugados } from '../lib/engine.js';
+import { calcularTabla, ordenManualValido, todosLosPartidosJugados, partidosEnOrdenDeJuego } from '../lib/engine.js';
 import { resumenCategorias } from '../lib/draw.js';
 import { useUI } from '../context/UIContext.jsx';
 import { Aviso, AvisoManual, AvisosSorteo, ChipCategoria } from './Avisos.jsx';
@@ -82,6 +82,7 @@ export default function GruposView({ s, readOnly, onEditarClasificados, onAjusta
           const completo = group.matches.every((m) => m.played);
           const jugados = group.matches.filter((m) => m.played).length;
           const manual = ordenManualValido(group, group.manualOrder);
+          const partidosOrdenados = partidosEnOrdenDeJuego(group);
 
           const Nombre = ({ id, n }) => {
             const j = jugadorDe(s, id) || { name: '(eliminado)', categoryId: null };
@@ -98,6 +99,23 @@ export default function GruposView({ s, readOnly, onEditarClasificados, onAjusta
               </div>
               <div className="resumen-cats-grupo">
                 {resumenCategorias(ctx, ids).map((r) => <span className="resumen-cat mini" key={String(r.id)}>{<ChipCategoria id={r.id} corto /> || null}<strong>×{r.count}</strong></span>)}
+              </div>
+              <div className="orden-partidos">
+                <h5>Orden de partidos para jugar</h5>
+                <ol className="orden-partidos-lista">
+                  {partidosOrdenados.map((match, i) => {
+                    const p1 = jugadorDe(s, match.p1) || { name: '(eliminado)' };
+                    const p2 = jugadorDe(s, match.p2) || { name: '(eliminado)' };
+                    return (
+                      <li key={match.id} className={`orden-partido ${match.played ? 'jugado' : ''}`}>
+                        <span className="orden-partido-num">{i + 1}</span>
+                        <strong>{ids.indexOf(match.p1) + 1}-{ids.indexOf(match.p2) + 1}</strong>
+                        <span className="orden-partido-nombres">{p1.name} vs {p2.name}</span>
+                        <span className="orden-partido-estado">{match.played ? 'Jugado' : 'Pendiente'}</span>
+                      </li>
+                    );
+                  })}
+                </ol>
               </div>
               <p style={{ fontSize: '0.78rem', color: 'rgba(245,240,232,0.4)', marginBottom: '0.85rem' }}>
                 {bloqueado ? 'Resultados de la fase de grupos (solo lectura).' : 'Ingresa el marcador en la celda de cruce (sets fila / sets columna). Se refleja automáticamente en la celda simétrica.'}

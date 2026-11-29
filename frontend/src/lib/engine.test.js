@@ -10,6 +10,20 @@ function jugadores(n, divisor = 2) {
 const ctx = (players, history = []) => ({ cats: CATS, getPlayer: (id) => players.find((p) => p.id === id), history });
 const nf = (id) => nombres[id] || id;
 
+describe('orden de partidos para jugar', () => {
+  it('ordena un grupo de cuatro como la programación solicitada', () => {
+    const playerIds = ['a', 'b', 'c', 'd'];
+    const group = { playerIds, matches: E.generarPartidosRoundRobin(playerIds) };
+    const orden = E.partidosEnOrdenDeJuego(group).map((m) => {
+      const a = playerIds.indexOf(m.p1) + 1;
+      const b = playerIds.indexOf(m.p2) + 1;
+      return `${Math.min(a, b)}-${Math.max(a, b)}`;
+    });
+
+    expect(orden).toEqual(['1-3', '2-4', '1-4', '2-3', '1-2', '3-4']);
+  });
+});
+
 function torneoConGrupos(players, history = []) {
   const s = E.estadoInicial();
   s.players = players;
