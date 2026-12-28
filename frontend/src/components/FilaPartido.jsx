@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Check, Pencil, X } from 'lucide-react';
+import { errorDeMarcador } from '../lib/engine.js';
 import { useUI } from '../context/UIContext.jsx';
 
 /*
   Un partido en una línea: «Ana 3 - 1 Eva». Con `onGuardar` se puede escribir el
-  marcador si falta, o corregirlo con el lápiz si ya está.
+  marcador si falta (a `sets` sets ganados), o corregirlo con el lápiz si ya está.
 */
-export default function FilaPartido({ n, p1, p2, m, nota, mio, onGuardar, children }) {
+export default function FilaPartido({ n, p1, p2, m, nota, mio, sets, onGuardar, children }) {
   const { toast } = useUI();
   const [editando, setEditando] = useState(false);
   const [a, setA] = useState(''); const [b, setB] = useState('');
@@ -16,9 +17,8 @@ export default function FilaPartido({ n, p1, p2, m, nota, mio, onGuardar, childr
   const guardar = async (e) => {
     e.preventDefault();
     const x = Number(a), y = Number(b);
-    if (a === '' || b === '' || !Number.isInteger(x) || !Number.isInteger(y) || x < 0 || y < 0 || x === y) {
-      toast('Ingresa un marcador válido (sin empates).', 'error'); return;
-    }
+    const malo = errorDeMarcador(sets, a === '' ? NaN : x, b === '' ? NaN : y);
+    if (malo) { toast(malo, 'error', 6000); return; }
     if (await onGuardar(x, y) !== false) setEditando(false);
   };
   const gana = (lado) => m.played && (lado === 1 ? m.s1 > m.s2 : m.s2 > m.s1);

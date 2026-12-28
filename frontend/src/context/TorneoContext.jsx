@@ -432,7 +432,7 @@ export function TorneoProvider({ children }) {
     return mutar((s) => {
       s.name = cfg.name;
       Object.assign(s.config, {
-        numMesas: cfg.mesas,
+        numMesas: cfg.mesas, sets: cfg.sets,
         mode: cfg.mode, value: cfg.value, classifyPerGroup: cfg.classify,
         balanceByCategory: cfg.balance, avoidRepeats: cfg.avoid, recentTournaments: cfg.recientes
       });
@@ -533,6 +533,7 @@ export function TorneoProvider({ children }) {
     const s = tRef.current;
     return D.analizarGrupos(s.groups.map((g) => ({ ...g, playerIds: dist[g.id] })), s, ctxSorteo(s));
   };
+  const cambiarSets = (fase, n) => mutar((s) => { s.config.sets = { ...s.config.sets, [fase]: n }; });
   const setNombreTorneo = (name) => mutar((s) => { s.name = name; });
 
   /* ───────── Historial ───────── */
@@ -573,7 +574,7 @@ export function TorneoProvider({ children }) {
     // torneo
     sortear, rehacerSorteo, volverAlRegistro, reiniciar, finalizarTorneo,
     resultadoGrupo, borrarResultadoGrupo, avanzarACuadro, resultadoBracket, borrarResultadoBracket, anotarResultado, marcarRevisado, corregirResultado,
-    aplicarClasificacion, restablecerOrden, aplicarAjusteGrupos, analizarProvisional, setNombreTorneo, mutar,
+    aplicarClasificacion, restablecerOrden, aplicarAjusteGrupos, analizarProvisional, setNombreTorneo, cambiarSets, mutar,
     // historial / respaldo
     eliminarTorneo, renombrarTorneo, exportarRespaldo, importarRespaldo
   };

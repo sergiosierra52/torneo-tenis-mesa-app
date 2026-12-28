@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { ArrowLeft, ListOrdered, Shuffle, RotateCcw } from 'lucide-react';
 import { useTorneo } from '../context/TorneoContext.jsx';
 import { useUI } from '../context/UIContext.jsx';
+import { errorDeMarcador, faseDeRonda, setsDeFase, textoSets } from '../lib/engine.js';
 import { tituloRonda } from '../lib/util.js';
+import SetsPorFase from './SetsPorFase.jsx';
 import { Aviso, AvisoManual } from './Avisos.jsx';
 
 /* Un cruce del cuadro. Los marcadores se capturan aquí y se guardan con el botón. */
@@ -19,7 +21,8 @@ function Cruce({ match, r, ronda, span, i, s, readOnly }) {
 
   const guardar = () => {
     const x = parseInt(a, 10), y = parseInt(b, 10);
-    if (Number.isNaN(x) || Number.isNaN(y) || x === y) { toast('Ingresa un marcador válido (sin empates).', 'error'); return; }
+    const malo = errorDeMarcador(setsDeFase(s, faseDeRonda(r, s.bracket.rounds.length)), x, y);
+    if (malo) { toast(malo, 'error', 6000); return; }
     T.resultadoBracket(r, match.id, x, y);
   };
 
@@ -54,6 +57,9 @@ export default function BracketView({ s, readOnly, onEditarClasificados, onRehac
   const totalRows = s.bracket.size;
   const hayEdicionClasif = s.manualEdits.some((e) => e.type === 'clasificacion');
 
+  const formato = (r) => setsDeFase(s, faseDeRonda(r, numRounds));
+  const fases = [...new Set(rounds.map((_, r) => faseDeRonda(r, numRounds)))];
+
   const cols = [];
   for (let r = 0; r < numRounds; r++) { cols.push('220px'); if (r < numRounds - 1) cols.push('40px'); }
   cols.push('40px', '160px');
@@ -75,6 +81,7 @@ export default function BracketView({ s, readOnly, onEditarClasificados, onRehac
           <button className="btn-outline btn-sm" onClick={onVerGrupos}><ArrowLeft size={15} /> Ver fase de grupos</button>
           <button className="btn-outline btn-sm" onClick={onEditarClasificados}><ListOrdered size={15} /> Editar clasificados</button>
           <button className="btn-outline btn-sm" onClick={onRehacer}><Shuffle size={15} /> Rehacer sorteo</button>
+          <SetsPorFase fases={fases} valor={s.config.sets} onCambio={T.cambiarSets} />
         </div>
       )}
 
@@ -90,7 +97,7 @@ export default function BracketView({ s, readOnly, onEditarClasificados, onRehac
           <div style={{ display: 'flex', gap: 0, marginBottom: '0.5rem' }}>
             {rounds.map((_, r) => (
               <div key={r} style={{ display: 'flex' }}>
-                <div className="bracket-round-title" style={{ width: 220 }}>{tituloRonda(r, numRounds)}</div>
+                <div className="bracket-round-title" style={{ width: 220 }}>{tituloRonda(r, numRounds)}{formato(r) && <small className="ronda-sets">{textoSets(formato(r))} sets</small>}</div>
                 {r < numRounds - 1 && <div style={{ width: 40 }} />}
               </div>
             ))}

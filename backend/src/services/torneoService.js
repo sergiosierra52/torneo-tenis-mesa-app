@@ -143,6 +143,9 @@ export async function anotarResultado(id, userId, body) {
     if (grupo && s.bracket) throw new HttpError(409, 'La fase de grupos ya terminó');
     if (!partido.p1 || !partido.p2) throw new HttpError(409, 'Aún falta definir el rival de este partido');
 
+    const malo = E.errorDeMarcador(E.setsDePartido(s, partidoId), s1, s2);
+    if (malo) throw new HttpError(400, malo);
+
     if (grupo) E.registrarResultadoGrupo(s, grupo.id, partidoId, s1, s2);
     else E.registrarResultadoBracket(s, ronda, partidoId, s1, s2);
     // El administrador ve quién lo anotó y lo revisa

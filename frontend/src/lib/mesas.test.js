@@ -92,6 +92,28 @@ describe('mandar un partido a otra mesa', () => {
   });
 });
 
+describe('sets por fase', () => {
+  it('exige el marcador del formato y deja libres los torneos anteriores', () => {
+    for (const [a, b] of [[2, 0], [2, 1], [1, 2]]) expect(E.errorDeMarcador(2, a, b)).toBeNull();
+    for (const [a, b] of [[3, 1], [1, 0], [2, 2], [NaN, 2]]) expect(E.errorDeMarcador(2, a, b)).toBeTruthy();
+    expect(E.errorDeMarcador(4, 4, 3)).toBeNull();
+    expect(E.errorDeMarcador(4, 3, 1)).toContain('4 de 7');
+    expect(E.errorDeMarcador(null, 11, 5)).toBeNull();
+    const viejo = E.normalizarEstado({ config: { classifyPerGroup: 1 } });
+    expect(E.setsDeFase(viejo, 'final')).toBeNull();
+  });
+
+  it('usa el formato de grupos, eliminación, semifinal y final según la ronda', () => {
+    const s = armar([['a', 'b'], ['c', 'd'], ['e', 'f'], ['g', 'h'], ['i', 'j']], 2);
+    s.config.classifyPerGroup = 1;
+    s.config.sets = { ...E.SETS_INICIALES, semifinal: 3 };
+    expect(E.setsDePartido(s, s.groups[0].matches[0].id)).toBe(2);
+    s.groups.forEach((g) => E.registrarResultadoGrupo(s, g.id, g.matches[0].id, 2, 0));
+    E.crearCuadro(s, (id) => id);
+    expect(s.bracket.rounds.map((r) => E.setsDePartido(s, r[0].id))).toEqual([3, 3, 4]);
+  });
+});
+
 describe('ranking', () => {
   const cats = [{ id: 'c1', name: 'Primera', order: 1 }, { id: 'c2', name: 'Segunda', order: 2 }];
   const torneo = (n, fecha, ganador = 1) => ({

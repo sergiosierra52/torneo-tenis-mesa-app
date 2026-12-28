@@ -1,6 +1,6 @@
 import { Check } from 'lucide-react';
 import { useTorneo } from '../context/TorneoContext.jsx';
-import { partidosPorRevisar } from '../lib/engine.js';
+import { partidosPorRevisar, setsDePartido } from '../lib/engine.js';
 import FilaPartido from './FilaPartido.jsx';
 import { useCorregir } from './useCorregir.js';
 
@@ -22,7 +22,7 @@ export default function PorRevisar({ s }) {
       </div>
       <ol className="lista-partidos">
         {lista.map(({ m, etapa, bloqueado }) => (
-          <FilaPartido key={m.id} m={m} p1={nombreDe(s, m.p1)} p2={nombreDe(s, m.p2)}
+          <FilaPartido key={m.id} m={m} sets={setsDePartido(s, m.id)} p1={nombreDe(s, m.p1)} p2={nombreDe(s, m.p2)}
             nota={`${etapa} · anotó ${m.anotadoPor} ${hora(m.anotadoAt)}${bloqueado ? ' · grupo cerrado' : ''}`}
             onGuardar={bloqueado ? null : (x, y) => corregir(m.id, x, y)}>
             <button type="button" className="btn-outline btn-sm" onClick={() => marcarRevisado(m.id)}><Check size={14} /> Está bien</button>

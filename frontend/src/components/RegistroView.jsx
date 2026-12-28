@@ -3,8 +3,9 @@ import { UserPlus, Users, Tags, Shuffle, CalendarDays } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { useTorneo } from '../context/TorneoContext.jsx';
 import { useUI } from '../context/UIContext.jsx';
-import { calcularNumeroDeGrupos } from '../lib/engine.js';
+import { calcularNumeroDeGrupos, SETS_INICIALES } from '../lib/engine.js';
 import { resumenCategorias } from '../lib/draw.js';
+import SetsPorFase from './SetsPorFase.jsx';
 import { ChipCategoria, OpcionesCategoria } from './Avisos.jsx';
 
 const lbl = { display: 'block', marginBottom: '0.4rem', fontSize: '0.8rem', fontWeight: 600, color: 'rgba(var(--tinta),0.8)' };
@@ -31,7 +32,7 @@ export default function RegistroView({ onGestionarCategorias }) {
   // Formulario inicializado desde la configuración guardada (y al reiniciar el torneo)
   useEffect(() => {
     const c = t.config;
-    setF({ torneo: t.name || '', mode: c.mode, value: String(c.value), classify: String(c.classifyPerGroup), balance: !!c.balanceByCategory, avoid: !!c.avoidRepeats, recientes: String(c.recentTournaments), mesas: c.numMesas ? String(c.numMesas) : '' });
+    setF({ torneo: t.name || '', mode: c.mode, value: String(c.value), classify: String(c.classifyPerGroup), balance: !!c.balanceByCategory, avoid: !!c.avoidRepeats, recientes: String(c.recentTournaments), mesas: c.numMesas ? String(c.numMesas) : '', sets: c.sets || SETS_INICIALES });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [t.tournamentId, t.phase]);
 
@@ -75,6 +76,7 @@ export default function RegistroView({ onGestionarCategorias }) {
       name: (f.torneo || '').trim(), mode: f.mode, value: valor,
       classify: Math.max(1, parseInt(f.classify, 10) || 2), balance: f.balance, avoid: f.avoid,
       mesas: Math.min(40, Math.max(0, parseInt(f.mesas, 10) || 0)) || null,
+      sets: f.sets,
       recientes: Math.min(50, Math.max(1, parseInt(f.recientes, 10) || 3))
     });
     const rep = info && info.repeats.length;
@@ -147,6 +149,12 @@ export default function RegistroView({ onGestionarCategorias }) {
             <div><label style={lbl} htmlFor="valorGrupos">Valor</label><input id="valorGrupos" type="number" min="1" value={f.value || ''} onChange={(e) => setF({ ...f, value: e.target.value })} /></div>
             <div><label style={lbl} htmlFor="valorClasifican">Clasifican por grupo</label><input id="valorClasifican" type="number" min="1" value={f.classify || ''} onChange={(e) => setF({ ...f, classify: e.target.value })} /></div>
             <div style={{ gridColumn: '1 / -1' }}><label style={lbl} htmlFor="valorMesas">Mesas disponibles</label><input id="valorMesas" type="number" min="1" max="40" placeholder={`${numGrupos} (una por grupo)`} value={f.mesas || ''} onChange={(e) => setF({ ...f, mesas: e.target.value })} /></div>
+          </div>
+
+          <div className="bloque-categorias">
+            <h4 className="titulo-bloque">¿A CUÁNTOS SETS SE JUEGA?</h4>
+            <p className="hint">Elige el formato de cada fase. Después del sorteo lo puedes cambiar en «Fase de grupos» y en «Eliminación directa».</p>
+            <SetsPorFase valor={f.sets} onCambio={(fase, n) => setF({ ...f, sets: { ...f.sets, [fase]: n } })} />
           </div>
 
           {/* CATEGORÍA DE JUGADORES */}

@@ -3,7 +3,7 @@ import { ArrowLeft, Check, Minus, Plus } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useTorneo } from '../context/TorneoContext.jsx';
 import { useUI } from '../context/UIContext.jsx';
-import { calcularTabla, jugadorDeCuenta } from '../lib/engine.js';
+import { calcularTabla, errorDeMarcador, jugadorDeCuenta, setsDePartido, textoSets } from '../lib/engine.js';
 import { cantidadDeMesas, jugadorOcupado, mandarAMesa, MAX_MESAS, mesaDeJugador, mesasLibres, partidoEnJuego, puedeAnotar, repartirMesas } from '../lib/mesas.js';
 
 import { EscenaLado, EscenaMesa, precargarLado } from './EscenaMesa.jsx';
@@ -33,9 +33,8 @@ function MesaGrande({ s, p, nombre, editable, jugando }) {
   const guardar = async (e) => {
     e.preventDefault();
     const x = Number(a), y = Number(b);
-    if (a === '' || b === '' || !Number.isInteger(x) || !Number.isInteger(y) || x < 0 || y < 0 || x === y) {
-      toast('Ingresa un marcador válido (sin empates).', 'error'); return;
-    }
+    const malo = errorDeMarcador(setsDePartido(s, m.id), a === '' ? NaN : x, b === '' ? NaN : y);
+    if (malo) { toast(malo, 'error', 6000); return; }
     const ok = await confirmar({
       icono: '🏓', titulo: '¿Guardar este resultado?', textoOk: 'Sí, guardar',
       mensaje: `${nombre(m.p1)}  ${x} - ${y}  ${nombre(m.p2)}\n\nGana ${nombre(x > y ? m.p1 : m.p2)}.${isAdmin ? '' : ' Después solo el administrador puede corregirlo.'}`
@@ -147,7 +146,7 @@ function DentroDeMesa({ s, mesa, mesas, yoId, onSalir }) {
       </div>
 
       {actual && (<>
-        <p className="mesa-etapa">{actual === enJuego ? 'Se está jugando' : (enJuego ? 'Partido elegido' : 'En espera')} · {actual.etapa}</p>
+        <p className="mesa-etapa">{actual === enJuego ? 'Se está jugando' : (enJuego ? 'Partido elegido' : 'En espera')} · {actual.etapa}{setsDePartido(s, actual.m.id) && ` · ${textoSets(setsDePartido(s, actual.m.id))} sets`}</p>
         <MesaGrande key={actual.m.id} s={s} p={actual} nombre={nombre} editable={anotable(actual)} jugando={actual === enJuego} />
       </>)}
       {!actual && <p className="mesa-vacia">{mesa.jugados.length ? 'Ya se jugaron todos los partidos de esta mesa.' : 'Esta mesa está libre.'}</p>}
@@ -179,7 +178,7 @@ function DentroDeMesa({ s, mesa, mesas, yoId, onSalir }) {
         <h4 className="subtitulo-tabla">Resultados</h4>
         <ol className="lista-partidos">
           {mesa.jugados.map((p) => (
-            <FilaPartido key={p.m.id} m={p.m} p1={nombre(p.m.p1)} p2={nombre(p.m.p2)} mio={mio(p)}
+            <FilaPartido key={p.m.id} m={p.m} sets={setsDePartido(s, p.m.id)} p1={nombre(p.m.p1)} p2={nombre(p.m.p2)} mio={mio(p)}
               nota={p.etapa + (p.m.anotadoPor ? ` · anotó ${p.m.anotadoPor}` : '')}
               onGuardar={isAdmin ? (x, y) => corregir(p.m.id, x, y) : null} />
           ))}

@@ -19,7 +19,8 @@ export function estadoInicial() {
     players: [],                  // inscritos: { id, name, categoryId }
     config: {
       classifyPerGroup: 2, numGroups: null, numMesas: null, mode: 'porGrupos', value: 2,
-      balanceByCategory: true, avoidRepeats: true, recentTournaments: 3
+      balanceByCategory: true, avoidRepeats: true, recentTournaments: 3,
+      sets: null                  // sets para ganar en cada fase; null = marcador libre (torneos anteriores)
     },
     groups: [],                   // { id, name, playerIds, matches[], manualOrder }
     bracket: null,                // { size, rounds }
@@ -116,6 +117,34 @@ export function crearGrupos(s, distribucion, drawInfo) {
   s.bracket = null; s.champion = null; s.finishedAt = null;
   s.manualEdits = [];
   s.drawInfo = drawInfo;
+}
+
+/* ───────── Sets por fase ───────── */
+export const FASES_SETS = { grupos: 'Fase de grupos', eliminacion: 'Eliminación directa', semifinal: 'Semifinal', final: 'Final' };
+export const OPCIONES_SETS = [2, 3, 4];           // sets que hay que ganar
+export const SETS_INICIALES = { grupos: 2, eliminacion: 3, semifinal: 4, final: 4 };
+export const textoSets = (n) => `${n} de ${2 * n - 1}`;
+
+export function faseDeRonda(r, numRondas) {
+  const resta = numRondas - r;
+  return resta === 1 ? 'final' : (resta === 2 ? 'semifinal' : 'eliminacion');
+}
+/** Sets para ganar en una fase, o null si el marcador es libre. */
+export const setsDeFase = (s, fase) => {
+  const n = s.config.sets && s.config.sets[fase];
+  return OPCIONES_SETS.includes(n) ? n : null;
+};
+export function setsDePartido(s, mid) {
+  const l = ubicarPartido(s, mid);
+  if (!l) return null;
+  return setsDeFase(s, l.grupo ? 'grupos' : faseDeRonda(l.ronda, s.bracket.rounds.length));
+}
+/** Mensaje de error si el marcador no sirve para un partido a `n` sets ganados; null si está bien. */
+export function errorDeMarcador(n, s1, s2) {
+  if (![s1, s2].every((x) => Number.isInteger(x) && x >= 0 && x <= 99) || s1 === s2) return 'Ingresa un marcador válido (sin empates).';
+  if (n && Math.max(s1, s2) !== n)
+    return `Este partido se juega ${textoSets(n)}: gana quien llegue a ${n} sets (${Array.from({ length: n }, (_, i) => `${n}-${i}`).join(', ')}).`;
+  return null;
 }
 
 /* Quién anotó un partido y si el administrador ya lo revisó */

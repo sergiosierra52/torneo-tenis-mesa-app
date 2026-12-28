@@ -1,21 +1,23 @@
 import { useState } from 'react';
 import { ArrowLeftRight, ListOrdered, Shuffle, Award, Trophy, Check, RotateCcw } from 'lucide-react';
 import { useTorneo } from '../context/TorneoContext.jsx';
-import { calcularTabla, ordenManualValido, todosLosPartidosJugados, partidosEnOrdenDeJuego } from '../lib/engine.js';
+import { calcularTabla, errorDeMarcador, setsDeFase, textoSets, ordenManualValido, todosLosPartidosJugados, partidosEnOrdenDeJuego } from '../lib/engine.js';
 import { resumenCategorias } from '../lib/draw.js';
 import { useUI } from '../context/UIContext.jsx';
+import SetsPorFase from './SetsPorFase.jsx';
 import FilaPartido from './FilaPartido.jsx';
 import { Aviso, AvisoManual, AvisosSorteo, ChipCategoria } from './Avisos.jsx';
 
 const buscarPartido = (g, a, b) => g.matches.find((m) => (m.p1 === a && m.p2 === b) || (m.p1 === b && m.p2 === a));
 
 /* Celda de la matriz con el marcador de un partido pendiente */
-function CeldaPendiente({ group, match, rowId, onSave }) {
+function CeldaPendiente({ group, match, rowId, sets, onSave }) {
   const { toast } = useUI();
   const [a, setA] = useState(''); const [b, setB] = useState('');
   const guardar = () => {
     const x = parseInt(a, 10), y = parseInt(b, 10);
-    if (Number.isNaN(x) || Number.isNaN(y) || x === y) { toast('Ingresa un marcador válido (sin empates).', 'error'); return; }
+    const malo = errorDeMarcador(sets, x, y);
+    if (malo) { toast(malo, 'error', 6000); return; }
     const rowEsP1 = match.p1 === rowId;
     onSave(group.id, match.id, rowEsP1 ? x : y, rowEsP1 ? y : x);
   };
@@ -41,6 +43,7 @@ export default function GruposView({ s, readOnly, onEditarClasificados, onAjusta
   const listo = todosLosPartidosJugados(s);
   const hayCuadro = !!s.bracket;
   const ctx = ctxSorteo(s);
+  const sets = setsDeFase(s, 'grupos');
 
   return (
     <section>
@@ -64,10 +67,12 @@ export default function GruposView({ s, readOnly, onEditarClasificados, onAjusta
           <button className="btn-outline btn-sm" disabled={hayCuadro} onClick={onAjustarGrupos} title={hayCuadro ? 'El cuadro ya fue generado: rehaz el sorteo para cambiar los grupos' : 'Mover jugadores entre grupos'}><ArrowLeftRight size={15} /> Ajustar grupos</button>
           <button className="btn-outline btn-sm" onClick={onEditarClasificados}><ListOrdered size={15} /> Editar clasificados</button>
           <button className="btn-outline btn-sm" onClick={onRehacer}><Shuffle size={15} /> Rehacer sorteo</button>
+          <SetsPorFase fases={['grupos']} valor={s.config.sets} onCambio={T.cambiarSets} deshabilitado={hayCuadro} />
         </div>
       )}
 
       <div id="panelGruposExport">
+        {sets && <p className="nota-sets">Esta fase se juega <strong>{textoSets(sets)}</strong> sets.</p>}
         {hayCuadro && !readOnly && (
           <Aviso tipo="info" titulo="El cuadro de eliminación ya fue generado">
             <p>Los marcadores de grupo están bloqueados para no descuadrar el cuadro. Si hubo un error de captura usa «Editar clasificados»; el cuadro se actualizará solo.</p>
@@ -154,7 +159,7 @@ export default function GruposView({ s, readOnly, onEditarClasificados, onAjusta
                             );
                           }
                           if (bloqueado) return <td key={colId} className="celda-partido celda-pendiente"><div className="marcador-jugado" style={{ opacity: 0.3 }}>—</div></td>;
-                          return <CeldaPendiente key={colId} group={group} match={m} rowId={rowId} onSave={T.resultadoGrupo} />;
+                          return <CeldaPendiente sets={sets} key={colId} group={group} match={m} rowId={rowId} onSave={T.resultadoGrupo} />;
                         })}
                       </tr>
                     ))}
