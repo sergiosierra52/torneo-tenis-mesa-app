@@ -23,14 +23,17 @@ export const login = handle(async (req, res) => {
 
 export const register = handle(async (req, res) => {
   const body = req.body || {};
-  const result = await registerUser({
-    nombre: v.texto(body.nombre, 'nombre', { max: 100 }),
+  const nombre = v.texto(body.nombre, 'nombre', { max: 100 });
+  const password = v.password(body.password, v.MIN_PASSWORD_USUARIO);
+  // Basta con nombre y contraseña; el registro completo se sigue aceptando
+  const user = await registerUser(body.username || body.email ? {
+    nombre, password,
     apellido: v.texto(body.apellido, 'apellido', { max: 100 }),
     email: v.email(body.email),
-    username: v.username(body.username),
-    password: v.password(body.password)
-  });
-  res.status(201).json({ token: result.token, user: result.user });
+    username: v.username(body.username)
+  } : { nombre, password });
+  await createAuditLog({ usuario_id: user.id, accion: 'registrarse', modulo: 'autenticacion', registro_id: user.id, descripcion: `Solicitó una cuenta: ${user.nombre} ${user.apellido}`.trim(), ip: req.ip });
+  res.status(201).json({ pendiente: true, message: 'Cuenta creada. El administrador debe aprobarla para que puedas entrar.' });
 });
 
 /** Devuelve los datos del usuario del token (útil para restaurar la sesión al recargar). */
@@ -58,7 +61,7 @@ export const updateMyProfile = handle(async (req, res) => {
 export const changeMyPassword = handle(async (req, res) => {
   const { current_password, new_password } = req.body || {};
   if (!current_password || !new_password) throw new HttpError(400, 'La contraseña actual y la nueva son obligatorias');
-  await changeOwnPassword(req.user.id, String(current_password), v.password(new_password));
+  await changeOwnPassword(req.user.id, String(current_password), String(new_password));
   await createAuditLog({ usuario_id: req.user.id, accion: 'cambiar_contrasena', modulo: 'autenticacion', registro_id: req.user.id, descripcion: 'Cambió su contraseña', ip: req.ip });
   res.json({ message: 'Contraseña actualizada correctamente' });
 });
@@ -77,15 +80,15 @@ export const setSecurityQuestion = handle(async (req, res) => {
 });
 
 export const getSecurityQuestion = handle(async (req, res) => {
-  const username = v.texto((req.body || {}).username, 'username', { max: 40 });
+  const username = v.texto((req.body || {}).username, 'username', { max: 120 });
   res.json(await getSecurityQuestionByUsername(username));
 });
 
 export const forgotPassword = handle(async (req, res) => {
   const { username, respuesta_seguridad, new_password } = req.body || {};
-  const u = v.texto(username, 'username', { max: 40 });
+  const u = v.texto(username, 'username', { max: 120 });
   const r = v.texto(respuesta_seguridad, 'respuesta_seguridad', { max: 100 });
-  const user = await recoverPasswordBySecurityQuestion(u, r, v.password(new_password));
+  const user = await recoverPasswordBySecurityQuestion(u, r, String(new_password || ''));
   await createAuditLog({ usuario_id: user.id, accion: 'recuperar_contrasena', modulo: 'autenticacion', registro_id: user.id, descripcion: `El usuario ${user.username} recuperó su contraseña`, ip: req.ip });
   res.json({ message: 'Contraseña restablecida correctamente' });
 });

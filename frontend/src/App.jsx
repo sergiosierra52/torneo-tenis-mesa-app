@@ -14,6 +14,7 @@ import EditorClasificados from './components/EditorClasificados.jsx';
 import EditorGrupos from './components/EditorGrupos.jsx';
 import Modal from './components/Modal.jsx';
 import GestorCategorias from './components/GestorCategorias.jsx';
+import SalonMesas from './components/SalonMesas.jsx';
 import TorneoPublico from './components/TorneoPublico.jsx';
 import AdminPanel from './admin/AdminPanel.jsx';
 
@@ -48,6 +49,7 @@ function Contenido() {
 
         {!T.nav.admin && isAdmin && (<>
           {vista === 'registro' && <RegistroView onGestionarCategorias={() => setModal('categorias')} />}
+          {vista === 'mesas' && <SalonMesas s={t} />}
           {/* Ambas secciones permanecen en el DOM (ocultas) para poder exportarlas a PDF */}
           {t.groups.length > 0 && (
             <div id="seccionGrupos" className={vista !== 'grupos' ? 'hidden-view' : ''}>
@@ -70,7 +72,7 @@ function Contenido() {
       {modal === 'grupos' && <EditorGrupos onClose={() => setModal(null)} />}
       {modal === 'categorias' && <Modal wide onClose={() => setModal(null)} title="Categorías de jugadores"><GestorCategorias /></Modal>}
 
-      <footer className="no-print" style={{ textAlign: 'center', padding: '1.5rem', fontSize: '0.75rem', color: 'rgba(245,240,232,0.3)' }}>
+      <footer className="no-print" style={{ textAlign: 'center', padding: '1.5rem', fontSize: '0.75rem', color: 'rgba(16,34,63,0.65)' }}>
         Datos guardados en el servidor (Supabase) · Torneo de Tenis de Mesa
       </footer>
     </>

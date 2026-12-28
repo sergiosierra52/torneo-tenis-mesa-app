@@ -3,7 +3,8 @@
 
   administrador → control total (usuarios, jugadores, categorías,
                   torneos, auditoría, respaldos)
-  usuario       → solo consulta (categorías, jugadores, torneos)
+  usuario       → jugador: consulta todo y anota los resultados de sus
+                  propios partidos (POST /api/torneos/:id/resultados)
 */
 export const ROLES = {
   ADMIN: 'administrador',

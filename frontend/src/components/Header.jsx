@@ -3,6 +3,7 @@ import { Settings2, RotateCcw, LogOut, UserCircle2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useTorneo } from '../context/TorneoContext.jsx';
 import { useUI } from '../context/UIContext.jsx';
+import { partidosPorRevisar } from '../lib/engine.js';
 import PerfilModal from './PerfilModal.jsx';
 
 const ORDEN = ['registro', 'grupos', 'bracket'];
@@ -12,8 +13,8 @@ const ETIQUETAS = { registro: '1 · Registro', grupos: '2 · Fase de Grupos', br
 function FasePills() {
   const { t, vista, setNav } = useTorneo();
   const idxProgreso = ORDEN.indexOf(t.phase);
-  const viendo = ORDEN.includes(vista) ? vista : t.phase;
-  return ORDEN.map((f, i) => {
+  const viendo = vista === 'mesas' || ORDEN.includes(vista) ? vista : t.phase;
+  const pasos = ORDEN.map((f, i) => {
     const alcanzable = (f === 'grupos' && t.groups.length) || (f === 'bracket' && t.bracket);
     const navegable = alcanzable && (f !== viendo || vista === 'admin');
     const cls = f === viendo ? 'activa' : (i < idxProgreso ? 'completa' : '');
@@ -24,6 +25,12 @@ function FasePills() {
       </button>
     );
   });
+  return (<>
+    {pasos}
+    {t.groups.length > 0 && (
+      <button type="button" className={'fase-pill navegable' + (vista === 'mesas' ? ' activa' : '')} onClick={() => setNav({ admin: false, vista: 'mesas' })}>Mesas{partidosPorRevisar(t).length > 0 && <span className="num por-revisar-num" title="Resultados por revisar">{partidosPorRevisar(t).length}</span>}</button>
+    )}
+  </>);
 }
 
 export default function Header() {
@@ -44,10 +51,10 @@ export default function Header() {
     <header className="no-print">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 lg:px-6 gap-4">
         <div className="flex items-center gap-3 min-w-0">
-          <div style={{ background: 'var(--red)', width: 42, height: 42, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', flexShrink: 0, boxShadow: '0 0 20px rgba(232,0,45,0.4)' }}>🏓</div>
-          <div className="min-w-0">
-            <p style={{ fontSize: '0.68rem', color: 'rgba(245,240,232,0.45)', letterSpacing: '0.15em', textTransform: 'uppercase' }}>Gestor de Competición</p>
-            <h1 style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: '1.25rem', letterSpacing: '0.05em', color: '#fff', lineHeight: 1 }}>Torneo de Tenis de Mesa</h1>
+          <div style={{ background: 'var(--red)', width: 42, height: 42, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', flexShrink: 0, boxShadow: '0 0 20px rgba(21,87,214,0.4)' }}>🏓</div>
+          <div className={'min-w-0 marca-texto' + (isAdmin ? ' admin' : '')}>
+            <p className="marca-eyebrow" style={{ fontSize: '0.68rem', color: 'rgba(16,34,63,0.72)', letterSpacing: '0.15em', textTransform: 'uppercase' }}>Gestor de Competición</p>
+            <h1 style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: '1.25rem', letterSpacing: '0.05em', color: 'var(--ink)', lineHeight: 1 }}>Torneo de Tenis de Mesa</h1>
           </div>
         </div>
 

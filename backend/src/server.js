@@ -24,7 +24,13 @@ for (const k of ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'JWT_SECRET']) {
 }
 
 const app = express();
-app.set('trust proxy', true);
+app.disable('x-powered-by');
+// Saltos de proxy de confianza (hosting = 1). Con "true" cualquiera podría falsear su IP.
+app.set('trust proxy', Number(process.env.TRUST_PROXY ?? 1));
+app.use((req, res, next) => {
+  res.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'same-origin' });
+  next();
+});
 
 app.use(cors({
   origin: (process.env.CORS_ORIGINS || 'http://localhost:5173,http://localhost:3000').split(',').map(s => s.trim()),

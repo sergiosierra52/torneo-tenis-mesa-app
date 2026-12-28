@@ -1,3 +1,4 @@
+import { correoVisible } from '../lib/util.js';
 import { useCallback, useEffect, useState } from 'react';
 import { CalendarPlus, Eye, EyeOff, Users } from 'lucide-react';
 import { api } from '../lib/api.js';
@@ -91,7 +92,7 @@ export default function ConvocatoriasTab() {
               {inscritos[torneo.id] && (
                 <div className="convocatoria-inscritos">
                   {inscritos[torneo.id].length > torneo.cupo && <p className="aviso aviso-warn">Esta convocatoria ya tiene más inscritos que el cupo configurado. No se aceptarán nuevas inscripciones.</p>}
-                  {inscritos[torneo.id].length ? inscritos[torneo.id].map((fila) => <p key={fila.id}>{fila.usuario.nombre} {fila.usuario.apellido} <small>@{fila.usuario.username} · {fila.usuario.email}</small></p>) : <p className="hint">Aún no hay inscritos.</p>}
+                  {inscritos[torneo.id].length ? inscritos[torneo.id].map((fila) => <p key={fila.id}>{fila.usuario.nombre} {fila.usuario.apellido} <small>@{fila.usuario.username}{correoVisible(fila.usuario.email) && ` · ${fila.usuario.email}`}</small></p>) : <p className="hint">Aún no hay inscritos.</p>}
                   {inscritos[torneo.id].length > 0 && <button className="btn-outline btn-sm" type="button" disabled={T.t.groups.length > 0} onClick={() => agregarAlTorneo(torneo.id)} title={T.t.groups.length ? 'Solo disponible antes de realizar el sorteo' : 'Añade inscritos a la lista del torneo actual'}>Agregar inscritos al sorteo</button>}
                 </div>
               )}

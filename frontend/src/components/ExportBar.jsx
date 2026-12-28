@@ -5,7 +5,7 @@ import { useTorneo } from '../context/TorneoContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useUI } from '../context/UIContext.jsx';
 
-const BG = '#0a1628';
+const BG = '#eef4fa';
 
 /* Exportación a PNG (vista actual) y PDF (grupos + cuadro) */
 export default function ExportBar({ s, vista }) {

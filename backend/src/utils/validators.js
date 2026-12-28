@@ -1,6 +1,7 @@
 import { HttpError } from './http.js';
 
-export const MIN_PASSWORD = 8;
+export const MIN_PASSWORD = 8;          // administradores
+export const MIN_PASSWORD_USUARIO = 4;  // jugadores (rol usuario)
 
 export function texto(valor, campo, { max = 120, requerido = true } = {}) {
   if (valor === undefined || valor === null || String(valor).trim() === '') {
@@ -28,9 +29,12 @@ export function username(valor, requerido = true) {
   return v.toLowerCase();   // siempre en minúsculas: "Admin" y "admin" son el mismo usuario
 }
 
-export function password(valor) {
-  if (typeof valor !== 'string' || valor.length < MIN_PASSWORD) {
-    throw new HttpError(400, `La contraseña debe tener al menos ${MIN_PASSWORD} caracteres`);
+/** Los jugadores pueden usar una contraseña corta; los administradores no. */
+export const minimoClave = (rol) => (rol === 'usuario' ? MIN_PASSWORD_USUARIO : MIN_PASSWORD);
+
+export function password(valor, min = MIN_PASSWORD) {
+  if (typeof valor !== 'string' || valor.length < min) {
+    throw new HttpError(400, `La contraseña debe tener al menos ${min} caracteres`);
   }
   if (valor.length > 100) throw new HttpError(400, 'La contraseña es demasiado larga');
   return valor;

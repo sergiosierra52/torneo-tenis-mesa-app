@@ -31,7 +31,8 @@ export function AuthProvider({ children }) {
 
   const registrar = async (datos) => {
     const r = await api.post('/auth/register', datos);
-    setToken(r.token); setAviso(''); setUser(normalizar(r.user));
+    setAviso('');
+    return r.message;   // la cuenta queda pendiente de aprobación
   };
 
   const refrescarPerfil = async () => { const r = await api.get('/auth/me'); setUser(normalizar(r.user)); };

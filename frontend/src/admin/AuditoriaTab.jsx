@@ -37,7 +37,7 @@ export default function AuditoriaTab() {
         {logs.map((l) => (
           <div className="fila-audit" key={l.id}>
             <div className="a-fecha">{fechaHora(l.created_at)}</div>
-            <div><strong>{l.usuario ? l.usuario.username : '—'}</strong><small style={{ display: 'block', color: 'rgba(245,240,232,0.45)' }}>{l.usuario?.rol?.nombre}</small></div>
+            <div><strong>{l.usuario ? l.usuario.username : '—'}</strong><small style={{ display: 'block', color: 'rgba(16,34,63,0.72)' }}>{l.usuario?.rol?.nombre}</small></div>
             <div><span className="cat-badge cat-none">{l.modulo}</span> <small style={{ display: 'block', marginTop: '0.2rem' }}>{l.accion}</small></div>
             <div>{l.descripcion}</div>
           </div>

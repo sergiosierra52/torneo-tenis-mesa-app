@@ -6,7 +6,7 @@
    y lo modifican; el contexto de React se encarga de clonar y guardar.
    `nombreDe(id)` resuelve el nombre de un jugador.
    ========================================================= */
-import { uid, clone, nombreDeGrupo } from './util.js';
+import { uid, clone, norm, nombreDeGrupo, tituloRonda } from './util.js';
 
 /* ───────── Estado ───────── */
 export function estadoInicial() {
@@ -18,7 +18,7 @@ export function estadoInicial() {
     finishedAt: null,
     players: [],                  // inscritos: { id, name, categoryId }
     config: {
-      classifyPerGroup: 2, numGroups: null, mode: 'porGrupos', value: 2,
+      classifyPerGroup: 2, numGroups: null, numMesas: null, mode: 'porGrupos', value: 2,
       balanceByCategory: true, avoidRepeats: true, recentTournaments: 3
     },
     groups: [],                   // { id, name, playerIds, matches[], manualOrder }
@@ -118,11 +118,15 @@ export function crearGrupos(s, distribucion, drawInfo) {
   s.drawInfo = drawInfo;
 }
 
+/* Quién anotó un partido y si el administrador ya lo revisó */
+const limpiarAutoria = (m) => { delete m.anotadoPor; delete m.anotadoAt; delete m.revisado; };
+
 export function registrarResultadoGrupo(s, gid, mid, s1, s2) {
   const g = s.groups.find(x => x.id === gid);
   if (!g || s.bracket) return;
   const m = g.matches.find(x => x.id === mid);
   if (!m) return;
+  limpiarAutoria(m);
   m.s1 = s1; m.s2 = s2; m.played = true;
 }
 export function borrarResultadoGrupo(s, gid, mid) {
@@ -130,6 +134,7 @@ export function borrarResultadoGrupo(s, gid, mid) {
   if (!g || s.bracket) return;
   const m = g.matches.find(x => x.id === mid);
   if (!m) return;
+  limpiarAutoria(m);
   m.s1 = null; m.s2 = null; m.played = false;
 }
 
@@ -244,6 +249,7 @@ export function crearCuadro(s, nombreDe) {
 export function registrarResultadoBracket(s, r, mid, s1, s2) {
   const m = s.bracket.rounds[r].find(x => x.id === mid);
   if (!m || !m.p1 || !m.p2) return false;
+  limpiarAutoria(m);
   m.s1 = s1; m.s2 = s2; m.played = true;
   m.winnerId = s1 > s2 ? m.p1 : m.p2;
   propagarGanador(s.bracket, r, s.bracket.rounds[r].findIndex(x => x.id === mid));
@@ -255,6 +261,7 @@ export function registrarResultadoBracket(s, r, mid, s1, s2) {
 export function borrarResultadoBracket(s, r, mid) {
   const m = s.bracket.rounds[r].find(x => x.id === mid);
   if (!m || m.bye) return;
+  limpiarAutoria(m);
   m.s1 = null; m.s2 = null; m.played = false; m.winnerId = null;
   const idxEnRonda = s.bracket.rounds[r].findIndex(x => x.id === mid);
   let rr = r + 1, idx = Math.floor(idxEnRonda / 2), slotFue1 = idxEnRonda % 2 === 0;
@@ -263,11 +270,99 @@ export function borrarResultadoBracket(s, r, mid) {
     if (slotFue1) sig.p1 = null; else sig.p2 = null;
     if (sig.played) {
       const slotSig = idx % 2 === 0;
+      limpiarAutoria(sig);
       sig.played = false; sig.s1 = null; sig.s2 = null; sig.winnerId = null;
       idx = Math.floor(idx / 2); slotFue1 = slotSig; rr++;
     } else break;
   }
   recalcularCampeon(s);   // el campeón siempre se deduce de la final
+}
+
+/* ───────── Vista del jugador ───────── */
+const nombreLimpio = (x) => norm(x).replace(/\s+/g, ' ');
+
+/** Jugador del torneo que corresponde a una cuenta: se cruza por el nombre completo. */
+export function jugadorDeCuenta(players, cuenta) {
+  const buscado = nombreLimpio(`${cuenta?.nombre || ''} ${cuenta?.apellido || ''}`);
+  return (buscado && players.find((p) => nombreLimpio(p.name) === buscado)) || null;
+}
+
+/** Encuentra un partido por id: { partido, grupo } en grupos o { partido, ronda } en el cuadro. */
+export function ubicarPartido(s, mid) {
+  for (const grupo of s.groups) {
+    const partido = grupo.matches.find((m) => m.id === mid);
+    if (partido) return { partido, grupo };
+  }
+  const rondas = s.bracket ? s.bracket.rounds : [];
+  for (let ronda = 0; ronda < rondas.length; ronda++) {
+    const partido = rondas[ronda].find((m) => m.id === mid);
+    if (partido) return { partido, ronda };
+  }
+  return null;
+}
+
+/** Partidos que anotó un jugador y el administrador aún no revisa, del más reciente al más viejo. */
+export function partidosPorRevisar(s) {
+  const grupos = s.groups.flatMap((g) => g.matches.map((m) => ({ m, etapa: g.name, bloqueado: !!s.bracket })));
+  const rondas = s.bracket ? s.bracket.rounds : [];
+  const cuadro = rondas.flatMap((ronda, r) => ronda.map((m) => ({ m, etapa: tituloRonda(r, rondas.length), bloqueado: false })));
+  return [...grupos, ...cuadro].filter(({ m }) => m.played && m.anotadoPor && !m.revisado)
+    .sort((a, b) => String(b.m.anotadoAt).localeCompare(String(a.m.anotadoAt)));
+}
+
+export function marcarRevisado(s, mid) {
+  const l = ubicarPartido(s, mid);
+  if (l) l.partido.revisado = true;
+}
+
+/** ¿Corregir este marcador cambia al ganador y borra partidos ya jugados de rondas siguientes? */
+export function correccionBorraSiguiente(s, mid, s1, s2) {
+  const l = ubicarPartido(s, mid);
+  if (!l || l.grupo || l.ronda >= s.bracket.rounds.length - 1) return false;
+  const i = s.bracket.rounds[l.ronda].indexOf(l.partido);
+  const gana = s1 > s2 ? l.partido.p1 : l.partido.p2;
+  return gana !== l.partido.winnerId && s.bracket.rounds[l.ronda + 1][Math.floor(i / 2)].played;
+}
+
+/** El administrador corrige un marcador; en el cuadro, si cambia el ganador se deshace lo que dependía de él. */
+export function corregirResultado(s, mid, s1, s2) {
+  const l = ubicarPartido(s, mid);
+  if (!l || !l.partido.played) return false;
+  if (l.grupo) registrarResultadoGrupo(s, l.grupo.id, mid, s1, s2);
+  else {
+    if ((s1 > s2 ? l.partido.p1 : l.partido.p2) !== l.partido.winnerId) borrarResultadoBracket(s, l.ronda, mid);
+    registrarResultadoBracket(s, l.ronda, mid, s1, s2);
+  }
+  return true;
+}
+
+/**
+ * Situación de un jugador. `estado`: jugando | clasificado |
+ * no_clasificado | en_cuadro | eliminado | campeon. La clasificación solo es
+ * definitiva cuando el grupo jugó todos sus partidos.
+ */
+export function situacionDeJugador(s, id, nombreDe) {
+  const grupo = s.groups.find((g) => g.playerIds.includes(id)) || null;
+  if (!grupo) return null;
+  const tabla = calcularTabla(grupo, nombreDe);
+  const posicion = tabla.findIndex((r) => r.id === id) + 1;
+  const completo = grupo.matches.every((m) => m.played);
+  const base = { grupo, tabla, posicion, completo, cruce: null, ronda: null };
+
+  if (!s.bracket) {
+    if (!completo) return { ...base, estado: 'jugando' };
+    return { ...base, estado: posicion <= s.config.classifyPerGroup ? 'clasificado' : 'no_clasificado' };
+  }
+  const rondas = s.bracket.rounds;
+  let cruce = null, r = -1;
+  rondas.forEach((ronda, i) => {
+    const m = ronda.find((x) => x.p1 === id || x.p2 === id);
+    if (m) { cruce = m; r = i; }
+  });
+  if (!cruce) return { ...base, estado: 'no_clasificado' };
+  const conRonda = { ...base, cruce, ronda: tituloRonda(r, rondas.length) };
+  if (s.champion === id) return { ...conRonda, estado: 'campeon' };
+  return { ...conRonda, estado: cruce.played && cruce.winnerId !== id ? 'eliminado' : 'en_cuadro' };
 }
 
 /* ───────── Ediciones manuales ───────── */
@@ -310,6 +405,7 @@ export function reconstruirCuadroPreservando(s, anterior, nombreDe) {
       m.s1 = mismoLado ? previo.s1 : previo.s2;
       m.s2 = mismoLado ? previo.s2 : previo.s1;
       m.played = true; m.winnerId = previo.winnerId;
+      if (previo.anotadoPor) Object.assign(m, { anotadoPor: previo.anotadoPor, anotadoAt: previo.anotadoAt, revisado: previo.revisado });
       propagarGanador(nuevo, r, i);
       conservados++;
     }));

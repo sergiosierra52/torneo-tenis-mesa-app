@@ -1,4 +1,4 @@
-import { listTorneos, listTorneosCompletos, getTorneo, saveTorneo, deleteTorneo } from '../services/torneoService.js';
+import { listTorneos, listTorneosCompletos, getTorneo, saveTorneo, anotarResultado, deleteTorneo } from '../services/torneoService.js';
 import { createAuditLog } from '../services/auditService.js';
 import { HttpError, handle } from '../utils/http.js';
 import { idTexto } from '../utils/validators.js';
@@ -29,6 +29,14 @@ export const putTorneo = handle(async (req, res) => {
   if (finalizadoAhora) await auditar(req, 'finalizar', registro.id, `Finalizó el torneo «${registro.name}»`);
 
   res.status(creado ? 201 : 200).json(registro);
+});
+
+/** Un jugador anota el resultado de un partido suyo o de su grupo. */
+export const postResultado = handle(async (req, res) => {
+  const { registro, detalle, finalizado } = await anotarResultado(idTexto(req.params.id), req.user.id, req.body || {});
+  await auditar(req, 'anotar_resultado', registro.id, `Anotó en «${registro.name}»: ${detalle}`);
+  if (finalizado) await auditar(req, 'finalizar', registro.id, `Finalizó el torneo «${registro.name}» al anotar la final`);
+  res.json(registro);
 });
 
 export const removeTorneo = handle(async (req, res) => {

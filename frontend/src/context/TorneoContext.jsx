@@ -4,7 +4,11 @@
    · Datos compartidos (API): categorías, jugadores y torneos (historial).
    · Torneo en curso (solo administrador): se guarda en localStorage al
      instante y se sincroniza con el servidor (PUT /api/torneos/:id).
-   · Usuario (solo consulta): ve el torneo más reciente y se refresca solo.
+     Los jugadores también anotan resultados, así que cada guardado lleva la
+     versión de la que partió; si el servidor tiene una más nueva (409) se
+     descarga y se le vuelven a aplicar los cambios pendientes.
+   · Usuario (jugador): ve el torneo más reciente, se refresca solo y anota
+     sus partidos (POST /api/torneos/:id/resultados).
    Las acciones del motor se aplican sobre una copia del estado (mutar).
    ========================================================= */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
@@ -19,7 +23,9 @@ const Ctx = createContext(null);
 export const useTorneo = () => useContext(Ctx);
 
 const LS_KEY = 'tt_estado_v2';
+const LS_BASE = 'tt_estado_base';   // { id, updatedAt, sucio }: versión del servidor de la que parte lo local
 const POLL_MS = 15000;
+const POLL_ADMIN_MS = 8000;
 
 export function TorneoProvider({ children }) {
   const { user, isAdmin } = useAuth();
@@ -36,6 +42,10 @@ export function TorneoProvider({ children }) {
 
   // Refs: lectura síncrona dentro de las acciones
   const tRef = useRef(t);
+  const baseRef = useRef({ id: null, updatedAt: null });
+  const pendientesRef = useRef([]);     // cambios locales que el servidor aún no tiene
+  const sucioRef = useRef(false);
+  const colaRef = useRef(Promise.resolve());
   const dataRef = useRef({ cats, players, history });
   dataRef.current = { cats, players, history };
 
@@ -43,6 +53,17 @@ export function TorneoProvider({ children }) {
   const setPlayersB = (v) => { dataRef.current.players = v; setPlayers(v); };
   const setHistoryB = (v) => { dataRef.current.history = v; setHistory(v); };
   const setTB = (s) => { tRef.current = s; setT(s); };
+  const recordarBase = () => {
+    try { localStorage.setItem(LS_BASE, JSON.stringify({ ...baseRef.current, sucio: sucioRef.current })); } catch { /* ignorar */ }
+  };
+  /** Cambia de torneo de trabajo: lo pendiente del anterior ya no aplica. */
+  const reemplazarTorneo = (s) => { pendientesRef.current = []; sucioRef.current = false; setTB(s); };
+  /** Las escrituras del torneo van de una en una, para no chocar entre sí. */
+  const enCola = (fn) => {
+    const p = colaRef.current.then(fn);
+    colaRef.current = p.catch(() => {});
+    return p;
+  };
 
   /* ───────── Resolución de jugadores ───────── */
   const jugadorDe = useCallback((s, id) =>
@@ -54,7 +75,10 @@ export function TorneoProvider({ children }) {
   /* ───────── Carga de datos ───────── */
   const cargarTodo = useCallback(async () => {
     const [c, j, h] = await Promise.all([api.get('/categorias'), api.get('/jugadores'), api.get('/torneos/completo')]);
-    setCatsB(c.map(catDesdeApi)); setPlayersB(j.map(jugadorDesdeApi)); setHistoryB(h);
+    setCatsB(c.map(catDesdeApi)); setPlayersB(j.map(jugadorDesdeApi));
+    // Si mientras tanto se guardó un resultado, no se vuelve a la versión anterior
+    const previos = new Map(dataRef.current.history.map((x) => [x.id, x]));
+    setHistoryB(h.map((x) => { const p = previos.get(x.id); return p && Date.parse(p.updatedAt) > Date.parse(x.updatedAt) ? p : x; }));
     return h;
   }, []);
 
@@ -63,17 +87,45 @@ export function TorneoProvider({ children }) {
     setHistoryB(h.some((x) => x.id === rec.id) ? h.map((x) => (x.id === rec.id ? rec : x)) : [rec, ...h]);
   };
 
-  /** Estado inicial del administrador: lo guardado en este navegador o el torneo en curso del servidor. */
+  // Alinea nombre/categoría de los inscritos con el registro actual
+  const alinear = (s) => {
+    s.players.forEach((p) => { const r = dataRef.current.players.find((x) => x.id === p.id); if (r) { p.name = r.name; p.categoryId = D.categoriaPorId(dataRef.current.cats, r.categoryId) ? r.categoryId : null; } });
+    return s;
+  };
+
+  /** Versión del servidor → estado de trabajo (conserva lo que solo vive en este navegador). */
+  const desdeServidor = (rec, local) => {
+    const s = E.estadoDesdeRegistro(clone(rec));
+    if (local && local.tournamentId === rec.id) {
+      if (local.convocatoriaId) { s.convocatoriaId = local.convocatoriaId; s.cupo = local.cupo; }
+    }
+    baseRef.current = { id: rec.id, updatedAt: rec.updatedAt };
+    return alinear(s);
+  };
+
+  /** Estado inicial del administrador: el servidor manda, salvo que aquí haya cambios sin guardar sobre su misma versión. */
   const restaurarAdmin = (h) => {
-    let s = null;
+    let s = null, base = null;
+    pendientesRef.current = []; sucioRef.current = false; baseRef.current = { id: null, updatedAt: null };
+    try { base = JSON.parse(localStorage.getItem(LS_BASE) || 'null'); } catch { /* ignorar */ }
     try { const raw = localStorage.getItem(LS_KEY); if (raw) s = E.normalizarEstado(JSON.parse(raw)); } catch { /* ignorar */ }
     if (!s) {
       const enCurso = h.filter((x) => x.status === 'en_curso').sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))[0];
-      s = enCurso ? E.estadoDesdeRegistro(enCurso) : E.estadoInicial();
+      setTB(enCurso ? desdeServidor(enCurso, null) : E.estadoInicial());
+      return;
     }
-    // Alinea nombre/categoría de los inscritos con el registro actual
-    s.players.forEach((p) => { const r = dataRef.current.players.find((x) => x.id === p.id); if (r) { p.name = r.name; p.categoryId = D.categoriaPorId(dataRef.current.cats, r.categoryId) ? r.categoryId : null; } });
-    setTB(s);
+    const remoto = h.find((x) => x.id === s.tournamentId);
+    if (remoto) {
+      const sinGuardar = !!base && base.id === remoto.id && base.sucio;
+      if (sinGuardar && base.updatedAt === remoto.updatedAt) {
+        baseRef.current = { id: remoto.id, updatedAt: remoto.updatedAt };
+        sucioRef.current = true;
+      } else {
+        s = desdeServidor(remoto, s);
+        if (sinGuardar) toast('Había cambios sin guardar en este navegador, pero el torneo avanzó en el servidor. Se muestra la versión del servidor.', 'warn', 8000);
+      }
+    } else if (s.groups.length) sucioRef.current = true;   // nunca llegó al servidor
+    setTB(alinear(s));
   };
 
   useEffect(() => {
@@ -91,7 +143,7 @@ export function TorneoProvider({ children }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
 
-  // El usuario (solo consulta) refresca los datos cada 15 s para ver el torneo en vivo
+  // El usuario refresca los datos cada 15 s para ver el torneo en vivo
   useEffect(() => {
     if (!user || isAdmin || !ready) return undefined;
     const id = setInterval(() => { cargarTodo().catch(() => {}); }, POLL_MS);
@@ -99,36 +151,96 @@ export function TorneoProvider({ children }) {
   }, [user, isAdmin, ready, cargarTodo]);
 
   /* ───────── Guardado del torneo en curso ───────── */
-  const guardarServidor = useCallback(async (s) => {
-    setSaveStatus('saving');
+  /** Trae la versión del servidor y le aplica encima los cambios locales pendientes. */
+  const fusionar = async (id) => {
+    const remoto = await api.get('/torneos/' + id);
+    if (tRef.current.tournamentId !== id) return;
+    const campeonPrevio = tRef.current.champion;
+    const s = desdeServidor(remoto, tRef.current);
+    pendientesRef.current.forEach((fn) => { try { fn(s); } catch { /* el cambio ya no aplica */ } });
+    sucioRef.current = pendientesRef.current.length > 0;
+    setTB(s);
+    upsertHistorial(remoto);
+    recordarBase();
+    if (s.champion && s.champion !== campeonPrevio) setShowChampion(true);
+  };
+
+  /** Envía el torneo en curso si tiene cambios. Devuelve false si no se pudo guardar. */
+  const guardarServidor = useCallback((silencioso = false) => enCola(async () => {
     try {
-      const existente = dataRef.current.history.find((x) => x.id === s.tournamentId);
-      const rec = E.registroDesdeEstado(s, (id) => D.nombreCategoria(dataRef.current.cats, id));
-      // Un torneo ya finalizado conserva su "foto" histórica de jugadores y categorías
-      if (s.champion && existente && existente.status === 'finalizado') rec.playersSnapshot = existente.playersSnapshot;
-      const guardado = await api.put('/torneos/' + rec.id, rec);
-      upsertHistorial(guardado);
-      setSaveStatus('idle');
-      return true;
+      for (let intento = 0; intento < 5; intento++) {
+        const s = tRef.current;
+        if (!sucioRef.current || !s.groups.length) { setSaveStatus('idle'); return true; }
+        setSaveStatus('saving');
+        const enviados = pendientesRef.current.length;
+        const existente = dataRef.current.history.find((x) => x.id === s.tournamentId);
+        const rec = E.registroDesdeEstado(s, (id) => D.nombreCategoria(dataRef.current.cats, id));
+        // Un torneo ya finalizado conserva su "foto" histórica de jugadores y categorías
+        if (s.champion && existente && existente.status === 'finalizado') rec.playersSnapshot = existente.playersSnapshot;
+        if (baseRef.current.id === rec.id) rec.updatedAt = baseRef.current.updatedAt;
+        try {
+          const guardado = await api.put('/torneos/' + rec.id, rec);
+          upsertHistorial(guardado);
+          if (tRef.current.tournamentId === rec.id) {
+            baseRef.current = { id: guardado.id, updatedAt: guardado.updatedAt };
+            pendientesRef.current.splice(0, enviados);
+            sucioRef.current = pendientesRef.current.length > 0;
+            recordarBase();
+          }
+          setSaveStatus('idle');
+          return true;
+        } catch (e) {
+          if (e.status !== 409) throw e;
+          await fusionar(rec.id);
+          toast('Se anotaron resultados desde otro dispositivo; quedaron combinados con tus cambios.', 'info', 6000);
+        }
+      }
+      throw new Error('hay muchos cambios al mismo tiempo; se intentará de nuevo.');
     } catch (e) {
       setSaveStatus('error');
-      toast('No se pudo guardar en el servidor: ' + e.message, 'error', 6000);
+      if (!silencioso) toast('No se pudo guardar en el servidor: ' + e.message, 'error', 6000);
       return false;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }), []);
 
   useEffect(() => {
     if (!isAdmin || !ready) return undefined;
     try { localStorage.setItem(LS_KEY, JSON.stringify(t)); } catch { /* ignorar */ }
-    if (!t.groups.length) return undefined;
-    const h = setTimeout(() => guardarServidor(t), 400);
+    recordarBase();
+    if (!t.groups.length || !sucioRef.current) return undefined;
+    const h = setTimeout(() => guardarServidor(), 400);
     return () => clearTimeout(h);
   }, [t, isAdmin, ready, guardarServidor]);
+
+  // El administrador recibe solos los resultados que anotan los jugadores
+  useEffect(() => {
+    if (!isAdmin || !ready) return undefined;
+    const revisar = () => {
+      const id = tRef.current.tournamentId;
+      if (!tRef.current.groups.length) return;
+      if (sucioRef.current) { guardarServidor(true); return; }
+      enCola(async () => {
+        const rec = await api.get('/torneos/' + id);
+        const actual = tRef.current;
+        if (sucioRef.current || actual.tournamentId !== id || !actual.groups.length) return;
+        if (baseRef.current.id === id && baseRef.current.updatedAt === rec.updatedAt) return;
+        const s = desdeServidor(rec, actual);
+        setTB(s);
+        upsertHistorial(rec);
+        if (s.champion && s.champion !== actual.champion) setShowChampion(true);
+      }).catch(() => {});
+    };
+    const h = setInterval(revisar, POLL_ADMIN_MS);
+    return () => clearInterval(h);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAdmin, ready, guardarServidor]);
 
   const mutar = useCallback((fn) => {
     const s = clone(tRef.current);
     const r = fn(s);
+    pendientesRef.current.push(fn);
+    sucioRef.current = true;
     setTB(s);
     return r;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -146,7 +258,7 @@ export function TorneoProvider({ children }) {
 
   /* ───────── Navegación (solo administrador) ───────── */
   const vista = nav.admin ? 'admin'
-    : (nav.vista === 'grupos' && t.groups.length ? 'grupos'
+    : (nav.vista === 'mesas' && t.groups.length ? 'mesas' : nav.vista === 'grupos' && t.groups.length ? 'grupos'
       : (nav.vista === 'bracket' && t.bracket ? 'bracket' : t.phase));
 
   /* ───────── Registro de jugadores / inscripción ───────── */
@@ -209,7 +321,7 @@ export function TorneoProvider({ children }) {
     nuevo.players = nombres.map((playerName) => jugadoresPorNombre.get(norm(playerName)))
       .filter(Boolean)
       .map((p) => ({ id: p.id, name: p.name, categoryId: p.categoryId || null }));
-    setTB(nuevo);
+    reemplazarTorneo(nuevo);
     return { ok: true, total: nuevo.players.length, cupo: nuevo.cupo };
   };
 
@@ -320,6 +432,7 @@ export function TorneoProvider({ children }) {
     return mutar((s) => {
       s.name = cfg.name;
       Object.assign(s.config, {
+        numMesas: cfg.mesas,
         mode: cfg.mode, value: cfg.value, classifyPerGroup: cfg.classify,
         balanceByCategory: cfg.balance, avoidRepeats: cfg.avoid, recentTournaments: cfg.recientes
       });
@@ -336,11 +449,12 @@ export function TorneoProvider({ children }) {
     });
   };
 
-  const borrarRemoto = async (id) => {
+  const borrarRemoto = (id) => enCola(async () => {
     if (!dataRef.current.history.some((x) => x.id === id)) return;
     try { await api.del('/torneos/' + id); } catch (e) { if (e.status !== 404) toast(e.message, 'error'); }
     setHistoryB(dataRef.current.history.filter((x) => x.id !== id));
-  };
+    if (baseRef.current.id === id) { baseRef.current = { id: null, updatedAt: null }; recordarBase(); }
+  });
 
   /** Descarta grupos y cuadro y vuelve al registro conservando los inscritos. */
   const volverAlRegistro = async () => {
@@ -355,7 +469,7 @@ export function TorneoProvider({ children }) {
     const id = tRef.current.tournamentId;
     const rec = dataRef.current.history.find((x) => x.id === id);
     setNav({ admin: false, vista: null });
-    setTB(E.estadoInicial());
+    reemplazarTorneo(E.estadoInicial());
     if (rec && rec.status !== 'finalizado') await borrarRemoto(id);
   };
 
@@ -363,10 +477,10 @@ export function TorneoProvider({ children }) {
   const finalizarTorneo = async () => {
     const s = tRef.current;
     if (!s.champion) return { ok: false, error: 'Debes definir al campeón antes de finalizar el torneo.' };
-    const guardado = await guardarServidor(s);
+    const guardado = await guardarServidor();
     if (!guardado) return { ok: false, error: 'No se pudo guardar el torneo finalizado.' };
     setNav({ admin: false, vista: null });
-    setTB(E.estadoInicial());
+    reemplazarTorneo(E.estadoInicial());
     return { ok: true };
   };
 
@@ -379,6 +493,16 @@ export function TorneoProvider({ children }) {
     if (nuevoCampeon) setTimeout(() => setShowChampion(true), 300);
   };
   const borrarResultadoBracket = (r, mid) => mutar((s) => E.borrarResultadoBracket(s, r, mid));
+
+  const marcarRevisado = (mid) => mutar((s) => E.marcarRevisado(s, mid));
+  const corregirResultado = (mid, s1, s2) => mutar((s) => E.corregirResultado(s, mid, s1, s2));
+
+  /** El jugador anota un partido; el servidor valida y devuelve el torneo actualizado. */
+  const anotarResultado = async (torneoId, partidoId, s1, s2) => {
+    const rec = await api.post(`/torneos/${torneoId}/resultados`, { partidoId, s1, s2 });
+    upsertHistorial(rec);
+    return rec;
+  };
 
   /* ───────── Ediciones manuales ───────── */
   const aplicarClasificacion = (plan) => mutar((s) => E.aplicarEdicionClasificacion(s, plan, nombreFn(s)));
@@ -448,7 +572,7 @@ export function TorneoProvider({ children }) {
     crearCategoria, renombrarCategoria, moverCategoria, eliminarCategoria,
     // torneo
     sortear, rehacerSorteo, volverAlRegistro, reiniciar, finalizarTorneo,
-    resultadoGrupo, borrarResultadoGrupo, avanzarACuadro, resultadoBracket, borrarResultadoBracket,
+    resultadoGrupo, borrarResultadoGrupo, avanzarACuadro, resultadoBracket, borrarResultadoBracket, anotarResultado, marcarRevisado, corregirResultado,
     aplicarClasificacion, restablecerOrden, aplicarAjusteGrupos, analizarProvisional, setNombreTorneo, mutar,
     // historial / respaldo
     eliminarTorneo, renombrarTorneo, exportarRespaldo, importarRespaldo

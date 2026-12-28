@@ -131,3 +131,73 @@ describe('clasificación manual y cuadro', () => {
     expect(s.manualEdits[0].type).toBe('grupos');
   });
 });
+
+describe('vista del jugador', () => {
+  const armar = () => {
+    const s = E.estadoInicial();
+    s.players = [{ id: 'a', name: 'José  Pérez' }, { id: 'b', name: 'Ana' }, { id: 'c', name: 'Luis' }, { id: 'd', name: 'Eva' }];
+    E.crearGrupos(s, [['a', 'b'], ['c', 'd']], null);
+    s.config.classifyPerGroup = 1;
+    return s;
+  };
+  const nombre = (s) => (id) => s.players.find((p) => p.id === id).name;
+
+  it('encuentra al jugador por nombre completo sin tildes ni mayúsculas', () => {
+    const s = armar();
+    expect(E.jugadorDeCuenta(s.players, { nombre: 'jose', apellido: 'PEREZ' }).id).toBe('a');
+    expect(E.jugadorDeCuenta(s.players, { nombre: 'jose perez', apellido: '' }).id).toBe('a');
+    expect(E.jugadorDeCuenta(s.players, { nombre: 'Jose', apellido: '' })).toBeNull();
+    expect(E.jugadorDeCuenta(s.players, { nombre: '', apellido: '' })).toBeNull();
+  });
+
+  it('informa la situación desde el grupo hasta el campeón', () => {
+    const s = armar();
+    const estado = (id) => E.situacionDeJugador(s, id, nombre(s)).estado;
+    expect(estado('a')).toBe('jugando');
+    const [g1, g2] = s.groups;
+    E.registrarResultadoGrupo(s, g1.id, g1.matches[0].id, 3, 1);
+    expect(estado('a')).toBe('clasificado');
+    expect(estado('b')).toBe('no_clasificado');
+    E.registrarResultadoGrupo(s, g2.id, g2.matches[0].id, 0, 3);
+    E.crearCuadro(s, nombre(s));
+    expect(estado('a')).toBe('en_cuadro');
+    expect(estado('c')).toBe('no_clasificado');
+    const final = s.bracket.rounds[0][0];
+    expect(E.ubicarPartido(s, final.id)).toEqual({ partido: final, ronda: 0 });
+    E.registrarResultadoBracket(s, 0, final.id, final.p1 === 'a' ? 3 : 1, final.p1 === 'a' ? 1 : 3);
+    expect(estado('a')).toBe('campeon');
+    expect(estado('d')).toBe('eliminado');
+  });
+});
+
+describe('revisión del administrador', () => {
+  it('lista lo que anotan los jugadores y al corregir deja de estar pendiente', () => {
+    const s = E.estadoInicial();
+    s.players = ['a', 'b', 'c', 'd'].map((id) => ({ id, name: id }));
+    E.crearGrupos(s, [['a', 'b', 'c', 'd']], null);
+    const m = s.groups[0].matches[0];
+    E.registrarResultadoGrupo(s, s.groups[0].id, m.id, 3, 0);
+    expect(E.partidosPorRevisar(s)).toHaveLength(0);
+    Object.assign(m, { anotadoPor: 'a', anotadoAt: '2026-01-01' });
+    expect(E.partidosPorRevisar(s)).toHaveLength(1);
+    E.corregirResultado(s, m.id, 1, 3);
+    expect([m.s1, m.s2]).toEqual([1, 3]);
+    expect(E.partidosPorRevisar(s)).toHaveLength(0);
+  });
+
+  it('corregir una semifinal con otro ganador rehace la final', () => {
+    const s = E.estadoInicial();
+    s.bracket = E.construirCuadro(['a', 'b', 'c', 'd'].map((id) => ({ id })));
+    const [s1, s2] = s.bracket.rounds[0], final = s.bracket.rounds[1][0];
+    [s1, s2, final].forEach((m, i) => E.registrarResultadoBracket(s, i < 2 ? 0 : 1, m.id, 3, 0));
+    expect(s.champion).toBe(s1.p1);
+    expect(E.correccionBorraSiguiente(s, s1.id, 3, 2)).toBe(false);
+    E.corregirResultado(s, s1.id, 3, 2);
+    expect(s.champion).toBe(s1.p1);
+    expect(E.correccionBorraSiguiente(s, s1.id, 0, 3)).toBe(true);
+    E.corregirResultado(s, s1.id, 0, 3);
+    expect(final.p1).toBe(s1.p2);
+    expect(final.played).toBe(false);
+    expect(s.champion).toBeNull();
+  });
+});

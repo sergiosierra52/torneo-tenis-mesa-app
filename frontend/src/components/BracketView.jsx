@@ -65,9 +65,9 @@ export default function BracketView({ s, readOnly, onEditarClasificados, onRehac
     <section>
       <div style={{ marginBottom: '2rem' }}>
         <span className="section-eyebrow">Paso 3</span>
-        <h2 style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 'clamp(2rem,5vw,3rem)', color: '#fff', marginTop: '0.4rem' }}>Cuadro de eliminación directa</h2>
+        <h2 style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 'clamp(2rem,5vw,3rem)', color: 'var(--ink)', marginTop: '0.4rem' }}>Cuadro de eliminación directa</h2>
         <div className="accent-line" style={{ marginTop: '1rem' }} />
-        <p style={{ marginTop: '0.75rem', fontSize: '0.85rem', color: 'rgba(245,240,232,0.45)' }}>Los clasificados fueron sembrados automáticamente. Los "byes" se asignaron priorizando a los primeros puestos de grupo.</p>
+        <p style={{ marginTop: '0.75rem', fontSize: '0.85rem', color: 'rgba(16,34,63,0.72)' }}>Los clasificados fueron sembrados automáticamente. Los "byes" se asignaron priorizando a los primeros puestos de grupo.</p>
       </div>
 
       {!readOnly && (
@@ -119,7 +119,7 @@ export default function BracketView({ s, readOnly, onEditarClasificados, onRehac
               <div className="trofeo-final" style={{ gridColumn: colTrofeo, gridRow: `1/${totalRows + 1}` }}>
                 <div style={{ fontSize: '2.2rem' }}>🏆</div>
                 <p className="section-eyebrow">Campeón</p>
-                <p style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: '1.3rem', color: 'var(--gold)' }}>{campeon.name}</p>
+                <p style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: '1.3rem', color: 'var(--gold-ink)' }}>{campeon.name}</p>
               </div>
             </>)}
           </div>

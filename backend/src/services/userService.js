@@ -16,6 +16,29 @@ export async function getUsers() {
   return data;
 }
 
+export const normNombre = (s) =>
+  String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/\s+/g, ' ').toLowerCase();
+
+/** Cuentas cuyo nombre completo coincide (sin distinguir tildes ni mayúsculas). */
+export async function findUsersByFullName(nombreCompleto) {
+  const buscado = normNombre(nombreCompleto);
+  const TAM = 1000;
+  const iguales = [];
+  for (let desde = 0; ; desde += TAM) {
+    const { data, error } = await supabaseAdmin
+      .from('usuarios').select('id, username, nombre, apellido').order('id').range(desde, desde + TAM - 1);
+    check(error);
+    iguales.push(...data.filter((u) => normNombre(`${u.nombre} ${u.apellido}`) === buscado));
+    if (data.length < TAM) return iguales;
+  }
+}
+
+export async function usernameExists(username) {
+  const { data, error } = await supabaseAdmin.from('usuarios').select('id').eq('username', username).limit(1);
+  check(error);
+  return data.length > 0;
+}
+
 export async function getUserById(id) {
   const { data, error } = await supabaseAdmin
     .from('usuarios').select(USER_SELECT).eq('id', id).limit(1);
@@ -46,7 +69,7 @@ export async function getRoleByName(nombre) {
 
 export async function getUserWithPasswordById(id) {
   const { data, error } = await supabaseAdmin
-    .from('usuarios').select('id, username, password_hash, estado').eq('id', id).limit(1);
+    .from('usuarios').select('id, username, password_hash, estado, rol:roles ( nombre )').eq('id', id).limit(1);
   check(error);
   return data[0] || null;
 }
@@ -54,7 +77,7 @@ export async function getUserWithPasswordById(id) {
 export async function getUserSecurityDataByUsername(username) {
   const { data, error } = await supabaseAdmin
     .from('usuarios')
-    .select('id, username, estado, pregunta_seguridad, respuesta_seguridad_hash, login_intentos, login_bloqueado_hasta')
+    .select('id, username, estado, pregunta_seguridad, respuesta_seguridad_hash, login_intentos, login_bloqueado_hasta, rol:roles ( nombre )')
     .eq('username', username).limit(1);
   check(error);
   return data[0] || null;
