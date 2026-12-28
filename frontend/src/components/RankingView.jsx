@@ -5,7 +5,7 @@ import { useTorneo } from '../context/TorneoContext.jsx';
 import { useUI } from '../context/UIContext.jsx';
 import { categoriasOrdenadas } from '../lib/draw.js';
 import { jugadorDeCuenta } from '../lib/engine.js';
-import { calcularRanking, MIN_PARTIDOS } from '../lib/ranking.js';
+import { calcularRanking, puestoEnRanking, MIN_PARTIDOS } from '../lib/ranking.js';
 import { ChipCategoria } from './Avisos.jsx';
 
 /* Ranking general por puntos, con filtro por categoría y sugerencia de ascenso */
@@ -16,6 +16,8 @@ export default function RankingView() {
   const [cat, setCat] = useState('');
   const ranking = useMemo(() => calcularRanking(history, players, cats), [history, players, cats]);
   const yo = jugadorDeCuenta(ranking, user);
+  const mio = yo && puestoEnRanking(ranking, yo);
+  const miCat = yo && cats.find((c) => c.id === yo.categoryId);
   const lista = cat ? ranking.filter((r) => r.categoryId === cat) : ranking;
 
   const mover = async (r) => {
@@ -31,6 +33,14 @@ export default function RankingView() {
       <span className="section-eyebrow">Ranking</span>
       <h3 className="mi-cuadro-titulo">Ranking de la aplicación</h3>
       <p className="hint">Cada victoria suma puntos, y suma más si el rival tiene más puntos que tú. Desde {MIN_PARTIDOS} partidos se indica si el nivel alcanza para cambiar de categoría.</p>
+      {yo && (
+        <div className="mi-puesto">
+          <div><small>Tu puesto</small><strong>{mio.puesto}º</strong><span>de {mio.total} en general</span></div>
+          {miCat && <div><small>En {miCat.name}</small><strong>{mio.puestoCat}º</strong><span>de {mio.totalCat}</span></div>}
+          <div><small>Tus puntos</small><strong>{yo.puntos}</strong><span>{yo.pg} ganados · {yo.pp} perdidos</span></div>
+        </div>
+      )}
+      {!yo && !isAdmin && ranking.length > 0 && <p className="hint"><strong>Todavía no tienes puesto:</strong> aparecerá cuando se guarde tu primer partido.</p>}
       <div className="tabs-sub" role="group" aria-label="Filtrar por categoría">
         <button type="button" className={'admin-tab' + (!cat ? ' activa' : '')} aria-pressed={!cat} onClick={() => setCat('')}>General</button>
         {categoriasOrdenadas(cats).map((c) => (

@@ -1,7 +1,9 @@
+import { useMemo } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useTorneo } from '../context/TorneoContext.jsx';
 import { jugadorDeCuenta, situacionDeJugador } from '../lib/engine.js';
 import { mesaDeJugador, repartirMesas } from '../lib/mesas.js';
+import { calcularRanking, puestoEnRanking } from '../lib/ranking.js';
 import { Aviso } from './Avisos.jsx';
 
 const MENSAJES = {
@@ -14,9 +16,11 @@ const MENSAJES = {
 };
 
 /* Resumen del jugador: en qué mesa le tocó, contra quién juega y si clasificó */
-export default function MiCuadro({ s, onIrAMesa }) {
+export default function MiCuadro({ s, onIrAMesa, onRanking }) {
   const { user } = useAuth();
-  const { nombreDe } = useTorneo();
+  const { nombreDe, history, players, cats } = useTorneo();
+  const ranking = useMemo(() => calcularRanking(history, players, cats), [history, players, cats]);
+  const enRanking = jugadorDeCuenta(ranking, user);
   const nombre = (id) => nombreDe(s, id);
 
   const yo = jugadorDeCuenta(s.players, user);
@@ -40,6 +44,7 @@ export default function MiCuadro({ s, onIrAMesa }) {
         <h3 className="mi-cuadro-titulo">{titulo}</h3>
         <p>{texto}</p>
         {rivalId && <p><strong>Tu próximo rival: {nombre(rivalId)}</strong></p>}
+        {enRanking && <p>Ranking: puesto {puestoEnRanking(ranking, enRanking).puesto} de {ranking.length}, con {enRanking.puntos} puntos. <button type="button" className="link-btn" onClick={onRanking}>Ver ranking</button></p>}
       </div>
       {mesa && <button type="button" className="btn-primary" onClick={() => onIrAMesa(mesa.n)}>Entrar a la mesa {mesa.n}</button>}
     </section>

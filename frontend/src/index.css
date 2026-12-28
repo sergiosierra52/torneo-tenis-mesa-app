@@ -735,6 +735,10 @@ input[type="checkbox"] { accent-color: var(--red); width: 1.05rem; height: 1.05r
 
 /* ───────── Ranking ───────── */
 .ranking { margin-bottom: 1.5rem; }
+.mi-puesto { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); gap: 0.5rem; margin: 0.9rem 0; padding: 0.9rem; border: 1px solid var(--red); border-radius: 0.9rem; background: rgba(21,87,214,0.08); }
+.mi-puesto div { display: grid; align-content: start; gap: 0.15rem; font-size: 0.78rem; }
+.mi-puesto small { font-size: 0.78rem; font-weight: 700; }
+.mi-puesto strong { font-family: 'Bebas Neue', sans-serif; font-size: 2rem; font-weight: 400; line-height: 1; }
 .ranking-lista li { display: grid; grid-template-columns: 2.2rem minmax(0,1fr) auto; align-items: center; gap: 0.75rem; padding: 0.7rem 0.85rem; border: 1px solid rgba(16,34,63,0.1); border-radius: 0.9rem; background: rgba(255,255,255,0.65); }
 .ranking-pos { font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; text-align: center; }
 .ranking-lista .podio .ranking-pos { display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: #dfe7ef; font-size: 1.25rem; line-height: 1; }

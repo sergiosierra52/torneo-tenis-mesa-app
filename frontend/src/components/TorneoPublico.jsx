@@ -37,7 +37,7 @@ export default function TorneoPublico() {
         </div>
         {s.champion && <button className="btn-gold btn-sm" onClick={() => setCampeon(true)}>🏆 Ver campeón</button>}
       </div>
-      <MiCuadro s={s} onIrAMesa={(n) => { setPestana('mesas'); setIrA(n); }} />
+      <MiCuadro s={s} onIrAMesa={(n) => { setPestana('mesas'); setIrA(n); }} onRanking={() => setPestana('ranking')} />
       <div className="tabs-sub no-print">
         <button className={'admin-tab' + (vista === 'mesas' ? ' activa' : '')} onClick={() => setPestana('mesas')}>Mesas</button>
         <button className={'admin-tab' + (vista === 'grupos' ? ' activa' : '')} onClick={() => setPestana('grupos')}>Fase de grupos</button>

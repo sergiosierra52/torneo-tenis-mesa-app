@@ -22,6 +22,12 @@ function partidosJugados(t) {
   return [...deGrupo, ...deCuadro].filter((m) => m.played && m.p1 && m.p2 && m.s1 !== m.s2);
 }
 
+/** Puesto de un jugador en el ranking: { puesto, total, puestoCat, totalCat }. */
+export function puestoEnRanking(ranking, fila) {
+  const cat = ranking.filter((r) => r.categoryId === fila.categoryId);
+  return { puesto: ranking.indexOf(fila) + 1, total: ranking.length, puestoCat: cat.indexOf(fila) + 1, totalCat: cat.length };
+}
+
 /**
  * [{ id, name, categoryId, puntos, pj, pg, pp, cambio, sugerida, movimiento }]
  * de mayor a menor. `cambio` = puntos ganados o perdidos en su último torneo;
