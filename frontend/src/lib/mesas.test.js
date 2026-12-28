@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as E from './engine.js';
 import { repartirMesas, partidoEnJuego, mesaDeJugador, puedeAnotar, cantidadDeMesas, mandarAMesa } from './mesas.js';
+import { figuraDe, figuraSugerida, figurasDelHistorial } from './figura.js';
 import { calcularRanking } from './ranking.js';
 
 const armar = (grupos, numMesas) => {
@@ -111,6 +112,18 @@ describe('sets por fase', () => {
     s.groups.forEach((g) => E.registrarResultadoGrupo(s, g.id, g.matches[0].id, 2, 0));
     E.crearCuadro(s, (id) => id);
     expect(s.bracket.rounds.map((r) => E.setsDePartido(s, r[0].id))).toEqual([3, 3, 4]);
+  });
+});
+
+describe('figura del jugador', () => {
+  it('se sugiere por el primer nombre y manda la que elige el administrador', () => {
+    for (const n of ['Daniel Cano', 'Juan Soto', 'José María Ruiz', 'Luca Paz', 'Andrés Mesa', 'Iván Paz']) expect(figuraSugerida(n)).toBe('h');
+    for (const n of ['Ana Gómez', 'María José Gil', 'Luz Marina', 'Carmen Rey', 'Inés Mora', 'Rocío Díaz']) expect(figuraSugerida(n)).toBe('m');
+    const s = armar([['a', 'b']], 1);
+    s.config.figuras = { a: 'h' };
+    expect(figuraDe(s, 'a', 'Ana')).toBe('h');
+    expect(figuraDe(s, 'b', 'Ana')).toBe('m');
+    expect(figurasDelHistorial([{ createdAt: '2026-02-01', config: { figuras: { a: 'm' } } }, { createdAt: '2026-01-01', config: { figuras: { a: 'h', b: 'h' } } }, {}])).toEqual({ a: 'm', b: 'h' });
   });
 });
 

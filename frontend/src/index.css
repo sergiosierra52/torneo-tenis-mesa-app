@@ -734,6 +734,7 @@ input[type="checkbox"] { accent-color: var(--red); width: 1.05rem; height: 1.05r
 .arena-resumen .mi-cuadro.info .mi-cuadro-detalle { display: none; }
 @media (min-width: 1024px) { .arena-contenido { padding-inline: 1.5rem; } }
 .salon-ventana { margin-top: clamp(0.5rem, 5vw, 5rem); }
+.mesa-figura { width: auto; max-width: 100%; margin: 0.1rem auto 0.45rem; padding: 0.25rem 0.5rem; font-size: 0.78rem; }
 /* Sets por fase */
 .sets-fases { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
 .sets-fases select { width: 100%; padding: 0.6rem 0.8rem; font-size: 0.95rem; }

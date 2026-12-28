@@ -6,6 +6,7 @@ import { useUI } from '../context/UIContext.jsx';
 import { calcularTabla, errorDeMarcador, jugadorDeCuenta, setsDePartido, textoSets } from '../lib/engine.js';
 import { cantidadDeMesas, jugadorOcupado, mandarAMesa, MAX_MESAS, mesaDeJugador, mesasLibres, partidoEnJuego, puedeAnotar, repartirMesas } from '../lib/mesas.js';
 
+import { figuraDe } from '../lib/figura.js';
 import { EscenaLado, EscenaMesa, precargarLado } from './EscenaMesa.jsx';
 import FilaPartido from './FilaPartido.jsx';
 import PorRevisar from './PorRevisar.jsx';
@@ -14,6 +15,9 @@ import coliseo from '../assets/coliseo.webp';
 import { useCorregir } from './useCorregir.js';
 
 const sinAnimacion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+/* Dibujo de un partido: figura de cada rival, p. ej. «hm» */
+const parejaDe = (s, m, nombre) => [m.p1, m.p2].map((id) => (id ? figuraDe(s, id, nombre(id)) : 'h')).join('');
 
 function estadoDeMesa(mesa) {
   if (partidoEnJuego(mesa)) return ['jugando', 'Jugando'];
@@ -56,13 +60,19 @@ function MesaGrande({ s, p, nombre, editable, jugando }) {
   const lado = (id, valor, set) => (
     <div className="mesa-lado">
       <span className="mesa-lado-nombre">{id ? nombre(id) : 'Por definir'}</span>
+      {isAdmin && id && (
+        <select className="mesa-figura" value={figuraDe(s, id, nombre(id))} onChange={(e) => T.cambiarFigura(id, e.target.value)} aria-label={`Figura de ${nombre(id)}`}>
+          <option value="h">Figura: hombre</option>
+          <option value="m">Figura: mujer</option>
+        </select>
+      )}
       {editable && <input type="number" inputMode="numeric" min="0" max="99" className="score-input" placeholder="0" value={valor}
         onChange={(e) => set(e.target.value)} aria-label={`Sets de ${nombre(id)}`} required />}
     </div>
   );
   return (
     <form onSubmit={guardar}>
-      <div className="mesa-escenario"><EscenaLado jugando={jugando} /></div>
+      <div className="mesa-escenario"><EscenaLado jugando={jugando} pareja={parejaDe(s, m, nombre)} /></div>
       <div className="mesa-grande">
         {lado(m.p1, a, setA)}
         {lado(m.p2, b, setB)}
@@ -216,13 +226,17 @@ export default function SalonMesas({ s, mesaInicial, onMesa, antetitulo, resumen
   const [zoom, setZoom] = useState(null);            // { n, x, y } mientras entra
   const salon = useRef(null);
   const reloj = useRef(null);
-  useEffect(() => { precargarLado(); return () => clearTimeout(reloj.current); }, []);
+  useEffect(() => () => clearTimeout(reloj.current), []);
 
   const mesas = repartirMesas(s);
   const yo = isAdmin ? null : jugadorDeCuenta(s.players, user);
   const miMesa = yo && mesaDeJugador(mesas, yo.id);
   const total = cantidadDeMesas(s);
   const nombre = (id) => T.nombreDe(s, id);
+  // Adelanta solo la mesa del jugador; las demás se cargan al entrar
+  const miJuego = miMesa && partidoEnJuego(miMesa);
+  const miPareja = miJuego ? parejaDe(s, miJuego.m, nombre) : null;
+  useEffect(() => { if (miPareja) precargarLado(miPareja); }, [miPareja]);
 
   const entrar = (n) => {
     const el = salon.current?.querySelector(`[data-mesa="${n}"]`);
@@ -277,7 +291,7 @@ export default function SalonMesas({ s, mesaInicial, onMesa, antetitulo, resumen
                 <span className={`mesa-pill ${clase}`}>{etiqueta}</span>
                 <span className="mesa-tablero">
                   <span className="mesa-jugador">{p ? nombre(p.m.p1) : ''}</span>
-                  <EscenaMesa jugando={!!p} n={mesa.n} />
+                  <EscenaMesa pareja={p ? parejaDe(s, p.m, nombre) : null} n={mesa.n} />
                   <span className="mesa-jugador">{p ? nombre(p.m.p2) : ''}</span>
                 </span>
                 <span className="mesa-pie"><strong>Mesa {mesa.n}{esMia && ' · la tuya'}</strong>

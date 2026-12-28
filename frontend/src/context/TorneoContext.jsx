@@ -14,6 +14,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { api, catDesdeApi, jugadorDesdeApi } from '../lib/api.js';
 import { clone, norm, uid, nombreDeGrupo } from '../lib/util.js';
+import { figurasDelHistorial } from '../lib/figura.js';
 import * as E from '../lib/engine.js';
 import * as D from '../lib/draw.js';
 import { useAuth } from './AuthContext.jsx';
@@ -416,6 +417,7 @@ export function TorneoProvider({ children }) {
   /* ───────── Sorteo ───────── */
   const hacerSorteo = (s) => {
     const n = s.config.numGroups;
+    s.config.figuras = { ...figurasDelHistorial(dataRef.current.history), ...s.config.figuras };
     const ctx = ctxSorteo(s);
     const dist = D.generarDistribucionGrupos(s.players.map((p) => p.id), n, {
       balancear: s.config.balanceByCategory, evitar: s.config.avoidRepeats,
@@ -533,6 +535,7 @@ export function TorneoProvider({ children }) {
     const s = tRef.current;
     return D.analizarGrupos(s.groups.map((g) => ({ ...g, playerIds: dist[g.id] })), s, ctxSorteo(s));
   };
+  const cambiarFigura = (id, f) => mutar((s) => { s.config.figuras = { ...s.config.figuras, [id]: f }; });
   const cambiarSets = (fase, n) => mutar((s) => { s.config.sets = { ...s.config.sets, [fase]: n }; });
   const setNombreTorneo = (name) => mutar((s) => { s.name = name; });
 
@@ -574,7 +577,7 @@ export function TorneoProvider({ children }) {
     // torneo
     sortear, rehacerSorteo, volverAlRegistro, reiniciar, finalizarTorneo,
     resultadoGrupo, borrarResultadoGrupo, avanzarACuadro, resultadoBracket, borrarResultadoBracket, anotarResultado, marcarRevisado, corregirResultado,
-    aplicarClasificacion, restablecerOrden, aplicarAjusteGrupos, analizarProvisional, setNombreTorneo, cambiarSets, mutar,
+    aplicarClasificacion, restablecerOrden, aplicarAjusteGrupos, analizarProvisional, setNombreTorneo, cambiarSets, cambiarFigura, mutar,
     // historial / respaldo
     eliminarTorneo, renombrarTorneo, exportarRespaldo, importarRespaldo
   };
