@@ -4,6 +4,7 @@ import { useTorneo } from '../context/TorneoContext.jsx';
 import { useUI } from '../context/UIContext.jsx';
 import { errorDeMarcador, faseDeRonda, setsDeFase, textoSets } from '../lib/engine.js';
 import { tituloRonda } from '../lib/util.js';
+import { usePonerSets } from './usePonerSets.js';
 import SetsPorFase from './SetsPorFase.jsx';
 import { Aviso, AvisoManual } from './Avisos.jsx';
 
@@ -12,6 +13,8 @@ function Cruce({ match, r, ronda, span, i, s, readOnly }) {
   const T = useTorneo();
   const { toast } = useUI();
   const [a, setA] = useState(''); const [b, setB] = useState('');
+  const sets = setsDeFase(s, faseDeRonda(r, s.bracket.rounds.length));
+  const casilla = usePonerSets(sets);
   const j1 = match.p1 ? T.jugadorDe(s, match.p1) : null;
   const j2 = match.p2 ? T.jugadorDe(s, match.p2) : null;
   const g1 = match.played && match.winnerId === match.p1;
@@ -21,7 +24,7 @@ function Cruce({ match, r, ronda, span, i, s, readOnly }) {
 
   const guardar = () => {
     const x = parseInt(a, 10), y = parseInt(b, 10);
-    const malo = errorDeMarcador(setsDeFase(s, faseDeRonda(r, s.bracket.rounds.length)), x, y);
+    const malo = errorDeMarcador(sets, x, y);
     if (malo) { toast(malo, 'error', 6000); return; }
     T.resultadoBracket(r, match.id, x, y);
   };
@@ -31,7 +34,7 @@ function Cruce({ match, r, ronda, span, i, s, readOnly }) {
       <span>{j ? j.name : 'Por definir'}</span>
       {match.bye && j ? <span className="badge-bye">Bye</span>
         : match.played ? <input type="number" className="mini-score" disabled value={num === 1 ? match.s1 ?? '' : match.s2 ?? ''} readOnly />
-        : (puedeJugar ? <input type="number" min="0" className="mini-score" value={num === 1 ? a : b} onChange={(e) => (num === 1 ? setA(e.target.value) : setB(e.target.value))} />
+        : (puedeJugar ? <input type="number" min="0" className="mini-score" value={num === 1 ? a : b} onChange={num === 1 ? casilla(setA, b) : casilla(setB, a)} />
           : (j1 && j2 && readOnly ? <span style={{ opacity: 0.4 }}>—</span> : null))}
     </div>
   );

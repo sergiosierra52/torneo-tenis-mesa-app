@@ -12,6 +12,7 @@ import FilaPartido from './FilaPartido.jsx';
 import PorRevisar from './PorRevisar.jsx';
 import ResumenTorneo from './ResumenTorneo.jsx';
 import coliseo from '../assets/coliseo.webp';
+import { usePonerSets } from './usePonerSets.js';
 import { useCorregir } from './useCorregir.js';
 
 const sinAnimacion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -33,6 +34,7 @@ function MesaGrande({ s, p, nombre, editable, jugando }) {
   const [a, setA] = useState(''); const [b, setB] = useState('');
   const [busy, setBusy] = useState(false);
   const { m } = p;
+  const casilla = usePonerSets(setsDePartido(s, m.id));
 
   const guardar = async (e) => {
     e.preventDefault();
@@ -57,7 +59,7 @@ function MesaGrande({ s, p, nombre, editable, jugando }) {
     }
   };
 
-  const lado = (id, valor, set) => (
+  const lado = (id, valor, set, otro) => (
     <div className="mesa-lado">
       <span className="mesa-lado-nombre">{id ? nombre(id) : 'Por definir'}</span>
       {isAdmin && id && (
@@ -67,15 +69,15 @@ function MesaGrande({ s, p, nombre, editable, jugando }) {
         </select>
       )}
       {editable && <input type="number" inputMode="numeric" min="0" max="99" className="score-input" placeholder="0" value={valor}
-        onChange={(e) => set(e.target.value)} aria-label={`Sets de ${nombre(id)}`} required />}
+        onChange={casilla(set, otro)} aria-label={`Sets de ${nombre(id)}`} required />}
     </div>
   );
   return (
     <form onSubmit={guardar}>
       <div className="mesa-escenario"><EscenaLado jugando={jugando} pareja={parejaDe(s, m, nombre)} /></div>
       <div className="mesa-grande">
-        {lado(m.p1, a, setA)}
-        {lado(m.p2, b, setB)}
+        {lado(m.p1, a, setA, b)}
+        {lado(m.p2, b, setB, a)}
       </div>
       {editable
         ? <button type="submit" className="btn-primary mesa-guardar" disabled={busy}><Check size={18} /> {busy ? 'Guardando…' : 'Guardar resultado'}</button>

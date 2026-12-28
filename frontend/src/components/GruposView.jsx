@@ -4,6 +4,7 @@ import { useTorneo } from '../context/TorneoContext.jsx';
 import { calcularTabla, errorDeMarcador, setsDeFase, textoSets, ordenManualValido, todosLosPartidosJugados, partidosEnOrdenDeJuego } from '../lib/engine.js';
 import { resumenCategorias } from '../lib/draw.js';
 import { useUI } from '../context/UIContext.jsx';
+import { usePonerSets } from './usePonerSets.js';
 import SetsPorFase from './SetsPorFase.jsx';
 import FilaPartido from './FilaPartido.jsx';
 import { Aviso, AvisoManual, AvisosSorteo, ChipCategoria } from './Avisos.jsx';
@@ -13,6 +14,7 @@ const buscarPartido = (g, a, b) => g.matches.find((m) => (m.p1 === a && m.p2 ===
 /* Celda de la matriz con el marcador de un partido pendiente */
 function CeldaPendiente({ group, match, rowId, sets, onSave }) {
   const { toast } = useUI();
+  const casilla = usePonerSets(sets);
   const [a, setA] = useState(''); const [b, setB] = useState('');
   const guardar = () => {
     const x = parseInt(a, 10), y = parseInt(b, 10);
@@ -24,9 +26,9 @@ function CeldaPendiente({ group, match, rowId, sets, onSave }) {
   return (
     <td className="celda-partido celda-pendiente">
       <div className="mini-marcador-form">
-        <input type="number" min="0" className="score-input" placeholder="-" value={a} onChange={(e) => setA(e.target.value)} />
+        <input type="number" min="0" className="score-input" placeholder="-" value={a} onChange={casilla(setA, b)} />
         <span className="sep-marcador">/</span>
-        <input type="number" min="0" className="score-input" placeholder="-" value={b} onChange={(e) => setB(e.target.value)} />
+        <input type="number" min="0" className="score-input" placeholder="-" value={b} onChange={casilla(setB, a)} />
       </div>
       <button className="btn-icon btn-guardar-celda" onClick={guardar} title="Guardar resultado"><Check size={12} /></button>
     </td>

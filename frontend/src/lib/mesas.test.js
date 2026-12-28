@@ -104,6 +104,13 @@ describe('sets por fase', () => {
     expect(E.setsDeFase(viejo, 'final')).toBeNull();
   });
 
+  it('no deja escribir más sets de los que tiene el partido', () => {
+    for (const [t, o] of [['2', '1'], ['0', '2'], ['1', ''], ['', '2']]) expect(E.cabeEnSets(2, t, o)).toBe(true);
+    for (const [t, o] of [['3', ''], ['2', '2'], ['-1', ''], ['1.5', '']]) expect(E.cabeEnSets(2, t, o)).toBe(false);
+    expect(E.cabeEnSets(4, '4', '3')).toBe(true);
+    expect(E.cabeEnSets(null, '11', '9')).toBe(true);
+  });
+
   it('usa el formato de grupos, eliminación, semifinal y final según la ronda', () => {
     const s = armar([['a', 'b'], ['c', 'd'], ['e', 'f'], ['g', 'h'], ['i', 'j']], 2);
     s.config.classifyPerGroup = 1;

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Check, Pencil, X } from 'lucide-react';
 import { errorDeMarcador } from '../lib/engine.js';
+import { usePonerSets } from './usePonerSets.js';
 import { useUI } from '../context/UIContext.jsx';
 
 /*
@@ -9,6 +10,7 @@ import { useUI } from '../context/UIContext.jsx';
 */
 export default function FilaPartido({ n, p1, p2, m, nota, mio, sets, onGuardar, children }) {
   const { toast } = useUI();
+  const casilla = usePonerSets(sets);
   const [editando, setEditando] = useState(false);
   const [a, setA] = useState(''); const [b, setB] = useState('');
   const escribe = onGuardar && (editando || !m.played) && m.p1 && m.p2;
@@ -30,9 +32,9 @@ export default function FilaPartido({ n, p1, p2, m, nota, mio, sets, onGuardar, 
         <span className={'fp-nombre fp-izq' + (gana(1) ? ' gano' : '')}>{p1}</span>
         {escribe ? (
           <span className="fp-marcador">
-            <input type="number" inputMode="numeric" min="0" max="99" className="score-input" value={a} onChange={(e) => setA(e.target.value)} aria-label={`Sets de ${p1}`} />
+            <input type="number" inputMode="numeric" min="0" max="99" className="score-input" value={a} onChange={casilla(setA, b)} aria-label={`Sets de ${p1}`} />
             <span>-</span>
-            <input type="number" inputMode="numeric" min="0" max="99" className="score-input" value={b} onChange={(e) => setB(e.target.value)} aria-label={`Sets de ${p2}`} />
+            <input type="number" inputMode="numeric" min="0" max="99" className="score-input" value={b} onChange={casilla(setB, a)} aria-label={`Sets de ${p2}`} />
             <button type="submit" className="btn-icon" aria-label="Guardar resultado" title="Guardar resultado"><Check size={15} /></button>
             {editando && <button type="button" className="btn-icon" onClick={() => setEditando(false)} aria-label="Cancelar" title="Cancelar"><X size={15} /></button>}
           </span>

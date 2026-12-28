@@ -139,6 +139,12 @@ export function setsDePartido(s, mid) {
   if (!l) return null;
   return setsDeFase(s, l.grupo ? 'grupos' : faseDeRonda(l.ronda, s.bracket.rounds.length));
 }
+/** ¿Se puede escribir `texto` en una casilla si en la otra dice `otro`? Vacío siempre se puede. */
+export function cabeEnSets(n, texto, otro) {
+  if (!n || texto === '') return true;
+  const x = Number(texto);
+  return Number.isInteger(x) && x >= 0 && x <= n && x + (Number(otro) || 0) <= 2 * n - 1;
+}
 /** Mensaje de error si el marcador no sirve para un partido a `n` sets ganados; null si está bien. */
 export function errorDeMarcador(n, s1, s2) {
   if (![s1, s2].every((x) => Number.isInteger(x) && x >= 0 && x <= 99) || s1 === s2) return 'Ingresa un marcador válido (sin empates).';
