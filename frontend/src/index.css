@@ -38,7 +38,7 @@
 
 /* ── Modo oscuro (al imprimir se usa siempre el claro) ── */
 @media screen {
-  :root[data-oscuro] {
+  :root[data-oscuro], .arena {
     --red: #2a68e0;
     --red-dark: #1c4fb5;
     --peligro: #d6304f;
@@ -715,11 +715,35 @@ input[type="checkbox"] { accent-color: var(--red); width: 1.05rem; height: 1.05r
 .salon-marco { margin-bottom: 1.5rem; }
 .salon-titulo { font-size: 1.6rem; line-height: 1.1; }
 .mesas-control { display: flex; align-items: center; gap: 0.6rem; }
-.salon-ventana { overflow: hidden; border: 1px solid rgba(var(--papel),0.9); border-radius: 1.5rem; background:
-  radial-gradient(ellipse 70% 60% at 50% 0%, rgba(var(--azul),0.16), transparent),
-  repeating-linear-gradient(90deg, rgba(var(--tinta),0.035) 0 1px, transparent 1px 56px),
-  var(--navy-soft); box-shadow: inset 0 2px 16px rgba(var(--sombra),0.12); }
-:root[data-oscuro] .salon-ventana { background-color: #0d1729; }
+/* El coliseo ocupa todo el ancho de la pantalla y se ve igual en claro y en oscuro */
+.arena { position: relative; isolation: isolate; overflow: hidden; width: 100vw; margin: 0 calc(50% - 50vw) 1.5rem; color: var(--ink);
+  background: radial-gradient(ellipse 75% 60% at 50% 45%, #2d4c8b, transparent), linear-gradient(#27427b, #14244a); }
+.arena::before { content: ''; position: absolute; z-index: -1; inset: 0 0 auto; height: max(37.35vw, 420px); background: var(--coliseo) center top / cover no-repeat;
+  -webkit-mask-image: linear-gradient(#000 74%, transparent 98%); mask-image: linear-gradient(#000 74%, transparent 98%); }
+.arena::after { content: ''; position: absolute; z-index: -1; inset: 0 0 auto; height: max(20vw, 230px); background: linear-gradient(rgba(5,10,22,0.82), rgba(5,10,22,0.5) 60%, transparent); }
+.arena-contenido { max-width: 80rem; margin: 0 auto; padding: 1.25rem 1rem 1.5rem; }
+.arena .salon-titulo { font-size: clamp(2.2rem, 5vw, 3.4rem); line-height: 1; }
+.arena .salon-cab .hint { color: var(--ink); }
+.arena-resumen { display: grid; justify-items: start; gap: 0.6rem; margin-top: 0.9rem; }
+.arena-resumen > * { margin: 0; }
+.arena-resumen .panel { width: 100%; max-width: 34rem; padding: 0.9rem 1rem; background: rgba(12,22,44,0.8); border-color: rgba(226,236,252,0.2); }
+.arena-resumen .mi-cuadro.ok { background: rgba(14,58,40,0.85); }
+.arena-resumen .mi-cuadro-titulo { margin: 0.1rem 0; font-size: 1.4rem; }
+.arena-resumen .mi-cuadro { gap: 0.6rem 1rem; }
+.arena-resumen .mi-cuadro-info { flex-basis: 190px; }
+.arena-resumen .mi-cuadro.info .mi-cuadro-detalle { display: none; }
+@media (min-width: 1024px) { .arena-contenido { padding-inline: 1.5rem; } }
+.salon-ventana { margin-top: clamp(0.5rem, 5vw, 5rem); }
+/* sin tarjeta de resumen (administrador), las mesas bajan hasta la cancha */
+.salon-cab + .salon-ventana { margin-top: max(18vw, 180px); }
+#root { overflow-x: clip; }
+
+/* Pestañas del jugador y encabezado del torneo */
+.tabs-torneo { display: flex; gap: 0.5rem; margin: -1rem 0 1rem; flex-wrap: wrap; }
+.tabs-torneo .admin-tab:disabled { opacity: 0.45; }
+.tab-num { display: inline-grid; place-items: center; min-width: 1.35rem; height: 1.35rem; padding: 0 0.3rem; border-radius: 999px; background: var(--gold); color: var(--sobre-gold); font-size: 0.78rem; font-weight: 700; }
+.torneo-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem; margin-bottom: 1.25rem; }
+.torneo-cab h2 { margin-top: 0.3rem; font-size: clamp(1.8rem, 5vw, 2.6rem); }
 .salon { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 210px)); justify-content: center; justify-items: center; gap: 1.75rem 1.25rem; padding: 1.75rem 1.25rem; }
 .salon.hundiendo { transform: scale(3.2); opacity: 0; filter: blur(3px); transition: transform 460ms cubic-bezier(.5,0,.8,.4), opacity 220ms 240ms ease-in, filter 220ms 240ms; pointer-events: none; }
 .mesa { display: flex; flex-direction: column; align-items: center; gap: 0.55rem; width: 100%; max-width: 190px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; cursor: pointer; }
@@ -740,7 +764,8 @@ input[type="checkbox"] { accent-color: var(--red); width: 1.05rem; height: 1.05r
 @keyframes cuadro-y { from { background-position-y: 0; } to { background-position-y: 120%; } }
 @keyframes lado-x { from { background-position-x: 0; } to { background-position-x: 133.3333%; } }
 @keyframes lado-y { from { background-position-y: 0; } to { background-position-y: 112.5%; } }
-:root[data-oscuro] .mesa-tablero, :root[data-oscuro] .mesa-escenario { background: radial-gradient(ellipse 49% 40% at 50% 56%, rgba(104,150,240,0.34), transparent); }
+.arena .mesa-tablero { background: radial-gradient(ellipse 50% 42% at 50% 56%, rgba(150,188,255,0.4), transparent); }
+:root[data-oscuro] .mesa-escenario { background: radial-gradient(ellipse 49% 40% at 50% 56%, rgba(104,150,240,0.34), transparent); }
 
 .mesa:hover .mesa-tablero, .mesa:focus-visible .mesa-tablero { transform: translateY(-4px); }
 .mesa:active .mesa-tablero { transform: scale(0.97); }
@@ -831,6 +856,8 @@ input[type="checkbox"] { accent-color: var(--red); width: 1.05rem; height: 1.05r
 @media (max-width: 1400px) { .marca-texto.admin { display: none; } }
 @media (max-width: 640px) {
   .login-tema { top: 2.25rem; right: 2.25rem; }
+  .tabs-torneo { gap: 0.4rem; }
+  .tabs-torneo .admin-tab { padding: 0.5rem 0.75rem; font-size: 0.8rem; }
   .marca-texto h1 { font-size: 1.05rem !important; }
   header .btn-outline { padding: 0.5rem 0.65rem !important; }
 }

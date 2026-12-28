@@ -42,7 +42,7 @@ export default function MiCuadro({ s, onIrAMesa, onRanking }) {
       <div className="mi-cuadro-info">
         <span className="section-eyebrow">{yo.name}</span>
         <h3 className="mi-cuadro-titulo">{titulo}</h3>
-        <p>{texto}</p>
+        <p className="mi-cuadro-detalle">{texto}</p>
         {rivalId && <p><strong>Tu próximo rival: {nombre(rivalId)}</strong></p>}
         {enRanking && <p>Ranking: puesto {puestoEnRanking(ranking, enRanking).puesto} de {ranking.length}, con {enRanking.puntos} puntos. <button type="button" className="link-btn" onClick={onRanking}>Ver ranking</button></p>}
       </div>

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { api } from '../lib/api.js';
 import { useTorneo } from '../context/TorneoContext.jsx';
 import { nombreTorneo } from '../lib/engine.js';
 import GruposView from './GruposView.jsx';
@@ -10,12 +11,19 @@ import SalonMesas from './SalonMesas.jsx';
 import RankingView from './RankingView.jsx';
 import ConvocatoriasPublicas from './ConvocatoriasPublicas.jsx';
 
-/* Torneo más reciente (rol usuario): arriba sus partidos, que puede anotar; abajo todo el torneo en solo lectura. Se refresca sola cada 15 s. */
+/* Torneo más reciente (rol usuario): arriba las pestañas; en «Mesas», el coliseo con todas las mesas, donde anota sus partidos. Se refresca sola cada 15 s. */
 export default function TorneoPublico() {
   const { current: s } = useTorneo();
   const [pestana, setPestana] = useState('mesas');
   const [irA, setIrA] = useState(null);
   const [campeon, setCampeon] = useState(false);
+  const [abiertos, setAbiertos] = useState(0);   // próximos torneos en los que aún puede inscribirse
+
+  useEffect(() => {
+    let vivo = true;
+    api.get('/convocatorias').then((l) => vivo && setAbiertos(l.filter((c) => !c.inscrito && c.inscritos < c.cupo).length)).catch(() => {});
+    return () => { vivo = false; };
+  }, [pestana]);
 
   if (!s) {
     return (<>
@@ -28,28 +36,36 @@ export default function TorneoPublico() {
     </>);
   }
   const vista = pestana === 'bracket' && !s.bracket ? 'mesas' : pestana;
+  const estado = s.champion ? 'Torneo finalizado' : 'Torneo en curso';
+  const verCampeon = s.champion && <button type="button" className="btn-gold btn-sm" onClick={() => setCampeon(true)}>🏆 Ver campeón</button>;
+  const pestanas = [
+    ['mesas', 'Mesas'], ['grupos', 'Fase de grupos'], ['bracket', 'Eliminación directa'], ['ranking', 'Ranking'], ['proximos', 'Próximos torneos']
+  ];
   return (
     <>
-      <div style={{ marginBottom: '1.25rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.8rem' }}>
-        <div>
-          <span className="section-eyebrow">{s.champion ? 'Torneo finalizado' : 'Torneo en curso'}</span>
-          <h2 style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 'clamp(1.8rem,5vw,2.6rem)', color: 'var(--ink)', marginTop: '0.3rem' }}>{nombreTorneo(s)}</h2>
+      <nav className="tabs-torneo no-print" aria-label="Secciones del torneo">
+        {pestanas.map(([id, texto]) => (
+          <button type="button" key={id} className={'admin-tab' + (vista === id ? ' activa' : '')} aria-current={vista === id ? 'page' : undefined}
+            disabled={id === 'bracket' && !s.bracket} onClick={() => setPestana(id)}>
+            {texto}{id === 'proximos' && abiertos > 0 && <span className="tab-num" aria-label={`${abiertos} con inscripción abierta`}>{abiertos}</span>}
+          </button>
+        ))}
+      </nav>
+      {(vista === 'grupos' || vista === 'bracket') && (
+        <div className="torneo-cab">
+          <div><span className="section-eyebrow">{estado}</span><h2>{nombreTorneo(s)}</h2></div>
+          {verCampeon}
         </div>
-        {s.champion && <button className="btn-gold btn-sm" onClick={() => setCampeon(true)}>🏆 Ver campeón</button>}
-      </div>
-      <MiCuadro s={s} onIrAMesa={(n) => { setPestana('mesas'); setIrA(n); }} onRanking={() => setPestana('ranking')} />
-      <div className="tabs-sub no-print">
-        <button className={'admin-tab' + (vista === 'mesas' ? ' activa' : '')} onClick={() => setPestana('mesas')}>Mesas</button>
-        <button className={'admin-tab' + (vista === 'grupos' ? ' activa' : '')} onClick={() => setPestana('grupos')}>Fase de grupos</button>
-        <button className={'admin-tab' + (vista === 'bracket' ? ' activa' : '')} disabled={!s.bracket} onClick={() => setPestana('bracket')} style={!s.bracket ? { opacity: 0.4 } : undefined}>Eliminación directa</button>
-        <button className={'admin-tab' + (vista === 'ranking' ? ' activa' : '')} onClick={() => setPestana('ranking')}>Ranking</button>
-      </div>
-      {vista === 'mesas' && <SalonMesas s={s} mesaInicial={irA} onMesa={() => setIrA(null)} />}
+      )}
+      {vista === 'mesas' && (
+        <SalonMesas s={s} mesaInicial={irA} onMesa={() => setIrA(null)} antetitulo={`${nombreTorneo(s)} · ${estado}`}
+          resumen={<>{verCampeon}<MiCuadro s={s} onIrAMesa={setIrA} onRanking={() => setPestana('ranking')} /></>} />
+      )}
       {vista === 'ranking' && <RankingView />}
+      {vista === 'proximos' && <ConvocatoriasPublicas />}
       <div id="seccionGrupos" className={vista !== 'grupos' ? 'hidden-view' : ''}><GruposView s={s} readOnly /></div>
       <div id="seccionBracket" className={vista !== 'bracket' ? 'hidden-view' : ''}><BracketView s={s} readOnly /></div>
       {(vista === 'grupos' || vista === 'bracket') && <div className="export-jugador"><ExportBar s={s} vista={vista} /></div>}
-      <ConvocatoriasPublicas />
       {campeon && <CampeonModal s={s} onClose={() => setCampeon(false)} />}
     </>
   );

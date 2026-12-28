@@ -10,6 +10,7 @@ import { EscenaLado, EscenaMesa, precargarLado } from './EscenaMesa.jsx';
 import FilaPartido from './FilaPartido.jsx';
 import PorRevisar from './PorRevisar.jsx';
 import ResumenTorneo from './ResumenTorneo.jsx';
+import coliseo from '../assets/coliseo.webp';
 import { useCorregir } from './useCorregir.js';
 
 const sinAnimacion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -162,8 +163,8 @@ function DentroDeMesa({ s, mesa, yoId, onSalir }) {
   );
 }
 
-/* El salón con sus mesas en 3D. Al tocar una mesa la vista se hunde en ella. */
-export default function SalonMesas({ s, mesaInicial, onMesa }) {
+/* El coliseo, con todas las mesas en 3D en la misma cancha. Al tocar una mesa la vista se hunde en ella. */
+export default function SalonMesas({ s, mesaInicial, onMesa, antetitulo, resumen }) {
   const T = useTorneo();
   const { user, isAdmin } = useAuth();
   const [abierta, setAbierta] = useState(null);      // número de mesa
@@ -204,9 +205,10 @@ export default function SalonMesas({ s, mesaInicial, onMesa }) {
   return (
     <>
     {isAdmin && <PorRevisar s={s} />}
-    <section className="salon-marco">
+    <section className="arena" style={{ '--coliseo': `url(${coliseo})` }}>
+      <div className="arena-contenido">
       <div className="salon-cab">
-        <div><h3 className="salon-titulo">Elige tu mesa</h3>
+        <div>{antetitulo && <span className="section-eyebrow">{antetitulo}</span>}<h3 className="salon-titulo">Elige tu mesa</h3>
           <p className="hint">Toca una mesa para ver sus partidos{isAdmin ? ' y anotar resultados' : ', anotar el tuyo y ver la clasificación'}.</p></div>
         {isAdmin && !s.champion && (
           <div className="mesas-control" role="group" aria-label="Cantidad de mesas">
@@ -216,6 +218,7 @@ export default function SalonMesas({ s, mesaInicial, onMesa }) {
           </div>
         )}
       </div>
+      {resumen && <div className="arena-resumen">{resumen}</div>}
       <div className="salon-ventana">
         <div ref={salon} className={'salon' + (zoom ? ' hundiendo' : '')} style={zoom ? { transformOrigin: `${zoom.x}px ${zoom.y}px` } : undefined}>
           {mesas.map((mesa) => {
@@ -239,6 +242,7 @@ export default function SalonMesas({ s, mesaInicial, onMesa }) {
             );
           })}
         </div>
+      </div>
       </div>
     </section>
     <ResumenTorneo s={s} />
