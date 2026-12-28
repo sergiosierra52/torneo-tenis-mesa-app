@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useTorneo } from '../context/TorneoContext.jsx';
 import { useUI } from '../context/UIContext.jsx';
 import { calcularTabla, jugadorDeCuenta } from '../lib/engine.js';
-import { cantidadDeMesas, MAX_MESAS, mesaDeJugador, partidoEnJuego, puedeAnotar, repartirMesas } from '../lib/mesas.js';
+import { cantidadDeMesas, jugadorOcupado, mandarAMesa, MAX_MESAS, mesaDeJugador, mesasLibres, partidoEnJuego, puedeAnotar, repartirMesas } from '../lib/mesas.js';
 
 import { EscenaLado, EscenaMesa, precargarLado } from './EscenaMesa.jsx';
 import FilaPartido from './FilaPartido.jsx';
@@ -17,7 +17,7 @@ const sinAnimacion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)
 
 function estadoDeMesa(mesa) {
   if (partidoEnJuego(mesa)) return ['jugando', 'Jugando'];
-  if (mesa.cola.length) return ['espera', 'Esperando rival'];
+  if (mesa.cola.length) return ['espera', 'En espera'];
   return mesa.jugados.length ? ['fin', 'Terminada'] : ['libre', 'Libre'];
 }
 
@@ -75,9 +75,30 @@ function MesaGrande({ s, p, nombre, editable, jugando }) {
   );
 }
 
+/* Mesa libre (administrador): trae aquí un partido pendiente de cualquier otra mesa */
+function TraerPartido({ mesas, mesa, nombre, onMandar }) {
+  const partidos = mesas.filter((x) => x.n !== mesa.n).flatMap((x) => x.cola.filter((p) => p.m.p1 && p.m.p2).map((p) => ({ p, de: x, ocupado: jugadorOcupado(mesas, p) })));
+  if (!partidos.length) return null;
+  // Primero los que se pueden jugar ya
+  partidos.sort((a, b) => !!a.ocupado - !!b.ocupado);
+  return (<>
+    <h4 className="subtitulo-tabla">Mandar un partido a esta mesa</h4>
+    <ol className="mi-orden">
+      {partidos.map(({ p, de, ocupado }) => (
+        <li key={p.m.id} className="traer">
+          <span>{nombre(p.m.p1)} vs {nombre(p.m.p2)}<small>{p.etapa} · Mesa {de.n}{p === de.enJuego ? ' · jugando allá' : ''}{ocupado ? ` · ${nombre(ocupado.id)} está jugando en la Mesa ${ocupado.mesa}` : ''}</small></span>
+          <button type="button" className="btn-primary btn-sm" disabled={!!ocupado} onClick={() => onMandar(p, mesa.n)}
+            aria-label={`Traer aquí ${nombre(p.m.p1)} contra ${nombre(p.m.p2)}`}>Traer aquí</button>
+        </li>
+      ))}
+    </ol>
+  </>);
+}
+
 /* Dentro de la mesa: qué se juega, qué sigue, anotar y clasificación */
-function DentroDeMesa({ s, mesa, yoId, onSalir }) {
-  const { nombreDe } = useTorneo();
+function DentroDeMesa({ s, mesa, mesas, yoId, onSalir }) {
+  const { nombreDe, mutar } = useTorneo();
+  const { toast, confirmar } = useUI();
   const { isAdmin } = useAuth();
   const corregir = useCorregir(s);
   const [elegido, setElegido] = useState(null);
@@ -96,10 +117,25 @@ function DentroDeMesa({ s, mesa, yoId, onSalir }) {
   const mio = (p) => yoId && (p.m.p1 === yoId || p.m.p2 === yoId);
   const [clase, etiqueta] = estadoDeMesa(mesa);
 
+  // Un partido traído de otro grupo muestra también la clasificación de ese grupo
+  const grupos = [...new Set([...mesa.grupos, ...[...mesa.cola, ...mesa.jugados].map((p) => p.grupo).filter(Boolean)])];
+  const libres = isAdmin && !s.champion ? mesasLibres(mesas) : [];
+
+  const mandar = async (p, n) => {
+    const quien = `${nombre(p.m.p1)} vs ${nombre(p.m.p2)}`;
+    if (n !== null && mesas.some((x) => x.enJuego === p)) {
+      const ok = await confirmar({ icono: '🏓', titulo: `¿Pasar este partido a la Mesa ${n}?`, textoOk: 'Sí, pasarlo', mensaje: `${quien} aparece como el que se está jugando. Se jugará en la Mesa ${n} y en su mesa seguirá el siguiente.` });
+      if (!ok) return;
+    }
+    if (mutar((x) => mandarAMesa(x, p.m.id, n))) toast(n === null ? `${quien} volvió a su mesa.` : `${quien} va a la Mesa ${n}. A los jugadores les aparece el aviso.`, 'ok');
+    else toast('No se pudo mover: la mesa ya no está libre o un jugador está jugando.', 'error');
+    setElegido(null);
+  };
+
   const etiquetaDe = (p, i) => {
     if (p === enJuego) return 'Jugando';
     if (!p.m.p1 || !p.m.p2) return 'Por definir';
-    return i === 1 ? 'Siguiente' : 'Después';
+    return i === (enJuego ? 1 : 0) ? 'Siguiente' : 'Después';
   };
 
   return (
@@ -111,10 +147,11 @@ function DentroDeMesa({ s, mesa, yoId, onSalir }) {
       </div>
 
       {actual && (<>
-        <p className="mesa-etapa">{actual === enJuego ? 'Se está jugando' : 'Partido elegido'} · {actual.etapa}</p>
+        <p className="mesa-etapa">{actual === enJuego ? 'Se está jugando' : (enJuego ? 'Partido elegido' : 'En espera')} · {actual.etapa}</p>
         <MesaGrande key={actual.m.id} s={s} p={actual} nombre={nombre} editable={anotable(actual)} jugando={actual === enJuego} />
       </>)}
       {!actual && <p className="mesa-vacia">{mesa.jugados.length ? 'Ya se jugaron todos los partidos de esta mesa.' : 'Esta mesa está libre.'}</p>}
+      {!actual && isAdmin && !s.champion && <TraerPartido mesas={mesas} mesa={mesa} nombre={nombre} onMandar={mandar} />}
 
       {mesa.cola.length > 0 && (<>
         <h4 className="subtitulo-tabla">Partidos de esta mesa</h4>
@@ -123,7 +160,16 @@ function DentroDeMesa({ s, mesa, yoId, onSalir }) {
             <li key={p.m.id} className={(mio(p) ? 'mio ' : '') + (p === actual ? 'actual' : '')}>
               <span className="orden-partido-num">{i + 1}</span>
               <span>{nombre(p.m.p1)} vs {nombre(p.m.p2)}<small>{p.etapa} · {etiquetaDe(p, i)}</small></span>
+              <div className="orden-acciones">
               {p !== actual && anotable(p) && <button type="button" className="link-btn" onClick={() => { setElegido(p.m.id); marco.current?.parentElement.scrollIntoView({ block: 'start' }); }}>Anotar</button>}
+              {isAdmin && p.m.mesa === mesa.n && <button type="button" className="link-btn" onClick={() => mandar(p, null)}>Devolver a su mesa</button>}
+              {libres.length > 0 && p.m.mesa !== mesa.n && p.m.p1 && p.m.p2 && !jugadorOcupado(mesas, p) && (
+                <select className="mover-mesa" value="" onChange={(e) => mandar(p, Number(e.target.value))} aria-label={`Mandar ${nombre(p.m.p1)} contra ${nombre(p.m.p2)} a otra mesa`}>
+                  <option value="" disabled>Mandar a…</option>
+                  {libres.map((x) => <option key={x.n} value={x.n}>Mesa {x.n}</option>)}
+                </select>
+              )}
+              </div>
             </li>
           ))}
         </ol>
@@ -140,7 +186,7 @@ function DentroDeMesa({ s, mesa, yoId, onSalir }) {
         </ol>
       </>)}
 
-      {mesa.grupos.map((g) => {
+      {grupos.map((g) => {
         const completo = g.matches.every((m) => m.played);
         return (
           <div key={g.id}>
@@ -200,7 +246,7 @@ export default function SalonMesas({ s, mesaInicial, onMesa, antetitulo, resumen
   const dentro = abierta && mesas.find((m) => m.n === abierta);
 
   if (dentro) {
-    return <section className="arena dentro salon-marco" style={{ '--coliseo': `url(${coliseo})` }} key={dentro.n}><DentroDeMesa s={s} mesa={dentro} yoId={yo?.id} onSalir={() => setAbierta(null)} /></section>;
+    return <section className="arena dentro salon-marco" style={{ '--coliseo': `url(${coliseo})` }} key={dentro.n}><DentroDeMesa s={s} mesa={dentro} mesas={mesas} yoId={yo?.id} onSalir={() => setAbierta(null)} /></section>;
   }
   return (
     <>
@@ -236,7 +282,7 @@ export default function SalonMesas({ s, mesaInicial, onMesa, antetitulo, resumen
                   <span className="mesa-jugador">{p ? nombre(p.m.p2) : ''}</span>
                 </span>
                 <span className="mesa-pie"><strong>Mesa {mesa.n}{esMia && ' · la tuya'}</strong>
-                  <small>{mesa.grupos.map((g) => g.name).join(' y ') || p?.etapa || '\u00a0'}</small>
+                  <small>{(p && p.m.mesa === mesa.n && p.etapa) || mesa.grupos.map((g) => g.name).join(' y ') || p?.etapa || '\u00a0'}</small>
                   <small>{sigue && sigue.m.p1 && sigue.m.p2 ? `Sigue: ${nombre(sigue.m.p1)} vs ${nombre(sigue.m.p2)}` : '\u00a0'}</small></span>
               </button>
             );

@@ -734,6 +734,12 @@ input[type="checkbox"] { accent-color: var(--red); width: 1.05rem; height: 1.05r
 .arena-resumen .mi-cuadro.info .mi-cuadro-detalle { display: none; }
 @media (min-width: 1024px) { .arena-contenido { padding-inline: 1.5rem; } }
 .salon-ventana { margin-top: clamp(0.5rem, 5vw, 5rem); }
+/* Mandar partidos a otra mesa */
+.mi-orden li.traer { grid-template-columns: minmax(0,1fr) auto; }
+.orden-acciones { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.4rem 0.8rem; }
+@media (max-width: 480px) { .orden-acciones { flex-direction: column; align-items: flex-end; } }
+.mover-mesa { width: auto; padding: 0.35rem 0.6rem; font-size: 0.82rem; }
+.arena-resumen .mi-cuadro.con-mesa { border: 2px solid var(--gold); box-shadow: 0 0 22px rgba(245,138,31,0.45); }
 /* sin tarjeta de resumen (administrador), las mesas bajan hasta la cancha */
 .salon-cab + .salon-ventana { margin-top: max(18vw, 180px); }
 #root { overflow-x: clip; }

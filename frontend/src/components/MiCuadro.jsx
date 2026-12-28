@@ -32,18 +32,19 @@ export default function MiCuadro({ s, onIrAMesa, onRanking }) {
       </Aviso>
     );
   }
-  const [tono, titulo, texto] = MENSAJES[mio.estado](mio);
   const mesa = mesaDeJugador(repartirMesas(s), yo.id);
   const prox = mesa && mesa.cola.find((p) => p.m.p1 === yo.id || p.m.p2 === yo.id);
+  const ahora = mesa && mesa.enJuego && mesa.enJuego === prox;
+  const [tono, titulo, texto] = ahora ? ['info', `¡Ya tienes mesa! Juegas en la Mesa ${mesa.n}`, ''] : MENSAJES[mio.estado](mio);
   const rivalId = prox && (prox.m.p1 === yo.id ? prox.m.p2 : prox.m.p1);
 
   return (
-    <section className={`panel mi-cuadro no-print ${tono}`} aria-label="Mi cuadro">
+    <section className={`panel mi-cuadro no-print ${tono}` + (ahora ? ' con-mesa' : '')} aria-label="Mi cuadro">
       <div className="mi-cuadro-info">
         <span className="section-eyebrow">{yo.name}</span>
         <h3 className="mi-cuadro-titulo">{titulo}</h3>
         <p className="mi-cuadro-detalle">{texto}</p>
-        {rivalId && <p><strong>Tu próximo rival: {nombre(rivalId)}</strong></p>}
+        {rivalId && <p><strong>{ahora ? `Tu rival: ${nombre(rivalId)} · ${prox.etapa}` : `Tu próximo rival: ${nombre(rivalId)}`}</strong></p>}
         {enRanking && <p>Ranking: puesto {puestoEnRanking(ranking, enRanking).puesto} de {ranking.length}, con {enRanking.puntos} puntos. <button type="button" className="link-btn" onClick={onRanking}>Ver ranking</button></p>}
       </div>
       {mesa && <button type="button" className="btn-primary" onClick={() => onIrAMesa(mesa.n)}>Entrar a la mesa {mesa.n}</button>}

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as E from './engine.js';
-import { repartirMesas, partidoEnJuego, mesaDeJugador, puedeAnotar, cantidadDeMesas } from './mesas.js';
+import { repartirMesas, partidoEnJuego, mesaDeJugador, puedeAnotar, cantidadDeMesas, mandarAMesa } from './mesas.js';
 import { calcularRanking } from './ranking.js';
 
 const armar = (grupos, numMesas) => {
@@ -39,6 +39,56 @@ describe('mesas', () => {
     const juego = partidoEnJuego(mesa);
     expect(juego.m.p1 && juego.m.p2).toBeTruthy();
     expect(puedeAnotar(mesa.cola[1], 'a')).toBe(false);
+  });
+});
+
+describe('mandar un partido a otra mesa', () => {
+  const s = () => armar([['a', 'b', 'c', 'd'], ['e', 'f', 'g', 'h']], 3);
+  const buscar = (mesas, x, y) => mesas.flatMap((t) => t.cola).find((p) => [p.m.p1, p.m.p2].includes(x) && [p.m.p1, p.m.p2].includes(y));
+
+  it('se juega en la mesa libre, sale de la suya y nadie queda en dos mesas', () => {
+    const t = s();
+    const [m1] = repartirMesas(t);
+    const juegan = [m1.enJuego.m.p1, m1.enJuego.m.p2];
+    const otros = ['a', 'b', 'c', 'd'].filter((x) => !juegan.includes(x));
+    const p = buscar([m1], ...otros);
+    expect(mandarAMesa(t, p.m.id, 3)).toBe(true);
+    const mesas = repartirMesas(t);
+    expect(mesas[2].enJuego.m.id).toBe(p.m.id);
+    expect(mesas[0].cola.some((x) => x.m.id === p.m.id)).toBe(false);
+    expect(mesaDeJugador(mesas, otros[0]).n).toBe(3);
+    // al terminar el primero de la mesa 1, el siguiente espera a quienes juegan en la 3
+    E.registrarResultadoGrupo(t, t.groups[0].id, m1.enJuego.m.id, 3, 0);
+    const luego = repartirMesas(t);
+    expect(luego[2].enJuego.m.id).toBe(p.m.id);
+    expect(luego[0].enJuego).toBeNull();
+    const enMesa = luego.flatMap((x) => (x.enJuego ? [x.enJuego.m.p1, x.enJuego.m.p2] : []));
+    expect(new Set(enMesa).size).toBe(enMesa.length);
+    // terminado, la mesa 3 vuelve a quedar libre y conserva el resultado
+    E.registrarResultadoGrupo(t, t.groups[0].id, p.m.id, 3, 1);
+    const fin = repartirMesas(t);
+    expect(fin[2].cola).toHaveLength(0);
+    expect(fin[2].jugados).toHaveLength(1);
+    expect(fin[0].enJuego).not.toBeNull();
+  });
+
+  it('no acepta mesas ocupadas ni a quien ya está jugando, y se puede devolver', () => {
+    const t = s();
+    const [m1] = repartirMesas(t);
+    const conflicto = m1.cola.find((p) => p !== m1.enJuego && [p.m.p1, p.m.p2].includes(m1.enJuego.m.p1));
+    expect(mandarAMesa(t, conflicto.m.id, 3)).toBe(false);
+    expect(mandarAMesa(t, m1.enJuego.m.id, 2)).toBe(false);
+    expect(mandarAMesa(t, m1.enJuego.m.id, 3)).toBe(true);
+    expect(mandarAMesa(t, m1.enJuego.m.id, null)).toBe(true);
+    expect(repartirMesas(t)[0].enJuego.m.id).toBe(m1.enJuego.m.id);
+  });
+
+  it('si se quita la mesa, el partido vuelve a la suya', () => {
+    const t = s();
+    const { m } = repartirMesas(t)[0].enJuego;
+    mandarAMesa(t, m.id, 3);
+    t.config.numMesas = 2;
+    expect(repartirMesas(t)[0].cola.some((p) => p.m.id === m.id)).toBe(true);
   });
 });
 
