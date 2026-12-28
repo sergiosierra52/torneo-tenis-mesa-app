@@ -738,6 +738,20 @@ input[type="checkbox"] { accent-color: var(--red); width: 1.05rem; height: 1.05r
 .salon-cab + .salon-ventana { margin-top: max(18vw, 180px); }
 #root { overflow-x: clip; }
 
+/* Dentro de una mesa se sigue en el coliseo: la mesa en la cancha, con el público detrás */
+.arena.dentro { min-height: max(42vw, 500px); }
+.arena .dentro-mesa { max-width: 60rem; margin: 0 auto; padding: 1.25rem 1rem 1.75rem; border: 0; border-radius: 0; background: none; backdrop-filter: none; box-shadow: none; }
+.arena .dentro-cab { margin-bottom: 0.75rem; }
+.arena .dentro-cab .btn-outline { background: rgba(12,22,44,0.75); }
+.arena .mesa-etapa { width: fit-content; margin: 0 auto; padding: 0.3rem 0.9rem; border-radius: 999px; background: rgba(12,22,44,0.8); }
+.arena .mesa-escenario { margin-top: clamp(0.5rem, calc(9rem - 11vw), 6.5rem); background: none; }
+.arena .mesa-vacia { margin-top: max(22vw, 260px); padding: 1.5rem; border-radius: 0.9rem; background: rgba(12,22,44,0.75); }
+.arena .mesa-lado, .arena .mi-orden li, .arena .mesa-tabla li, .arena .fila-partido { background: rgba(14,26,52,0.82); }
+.arena .mi-orden li.mio, .arena .mesa-tabla li.yo, .arena .fila-partido.mio { border-color: #8db8ff; background: rgba(32,62,122,0.9); }
+.arena .mi-orden li.actual { border-color: var(--gold); }
+.arena .mesa-tabla li.clasifica { background: rgba(20,74,52,0.92); }
+.arena .dentro-mesa .hint { color: var(--ink); }
+
 /* Pestañas del jugador y encabezado del torneo */
 .tabs-torneo { display: flex; gap: 0.5rem; margin: -1rem 0 1rem; flex-wrap: wrap; }
 .tabs-torneo .admin-tab:disabled { opacity: 0.45; }

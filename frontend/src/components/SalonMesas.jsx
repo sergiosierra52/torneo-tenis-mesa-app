@@ -200,7 +200,7 @@ export default function SalonMesas({ s, mesaInicial, onMesa, antetitulo, resumen
   const dentro = abierta && mesas.find((m) => m.n === abierta);
 
   if (dentro) {
-    return <section className="salon-marco" key={dentro.n}><DentroDeMesa s={s} mesa={dentro} yoId={yo?.id} onSalir={() => setAbierta(null)} /></section>;
+    return <section className="arena dentro salon-marco" style={{ '--coliseo': `url(${coliseo})` }} key={dentro.n}><DentroDeMesa s={s} mesa={dentro} yoId={yo?.id} onSalir={() => setAbierta(null)} /></section>;
   }
   return (
     <>
