@@ -54,7 +54,7 @@ export default function GruposView({ s, readOnly, onEditarClasificados, onAjusta
           <div className="no-print" style={{ textAlign: 'right' }}>
             {!hayCuadro && <button className="btn-gold" disabled={!listo} onClick={T.avanzarACuadro}><Award size={18} /> Avanzar a eliminación directa</button>}
             {hayCuadro && <button className="btn-gold" onClick={() => setNav((n) => ({ ...n, vista: 'bracket' }))}><Trophy size={18} /> Ir al cuadro de eliminación</button>}
-            {!listo && !hayCuadro && <p style={{ marginTop: '0.5rem', fontSize: '0.78rem', color: 'rgba(16,34,63,0.7)' }}>Completa todos los partidos de grupo para continuar.</p>}
+            {!listo && !hayCuadro && <p style={{ marginTop: '0.5rem', fontSize: '0.78rem', color: 'rgba(var(--tinta),0.7)' }}>Completa todos los partidos de grupo para continuar.</p>}
           </div>
         )}
       </div>
@@ -96,7 +96,7 @@ export default function GruposView({ s, readOnly, onEditarClasificados, onAjusta
             <div className="panel" style={{ marginBottom: '1.5rem' }} key={group.id}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.6rem' }}>
                 <h4 style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: '1.5rem', color: 'var(--ink)', letterSpacing: '0.04em' }}>{group.name}</h4>
-                <span style={{ fontSize: '0.78rem', color: 'rgba(16,34,63,0.72)' }}>{jugados}/{group.matches.length} partidos jugados</span>
+                <span style={{ fontSize: '0.78rem', color: 'rgba(var(--tinta),0.72)' }}>{jugados}/{group.matches.length} partidos jugados</span>
               </div>
               <div className="resumen-cats-grupo">
                 {resumenCategorias(ctx, ids).map((r) => <span className="resumen-cat mini" key={String(r.id)}>{<ChipCategoria id={r.id} corto /> || null}<strong>×{r.count}</strong></span>)}
@@ -127,7 +127,7 @@ export default function GruposView({ s, readOnly, onEditarClasificados, onAjusta
                   })}
                 </ol>
               </div>
-              <p style={{ fontSize: '0.78rem', color: 'rgba(16,34,63,0.7)', marginBottom: '0.85rem' }}>
+              <p style={{ fontSize: '0.78rem', color: 'rgba(var(--tinta),0.7)', marginBottom: '0.85rem' }}>
                 {bloqueado ? 'Resultados de la fase de grupos (solo lectura).' : 'Ingresa el marcador en la celda de cruce (sets fila / sets columna). Se refleja automáticamente en la celda simétrica.'}
               </p>
 

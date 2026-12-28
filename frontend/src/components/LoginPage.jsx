@@ -1,3 +1,4 @@
+import BotonTema from './BotonTema.jsx';
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { api } from '../lib/api.js';
@@ -46,6 +47,7 @@ export default function LoginPage() {
 
   return (
     <div className="login-wrap">
+      <div className="login-tema"><BotonTema /></div>
       <div className="login-composition">
       <div className="login-card panel">
         <div className="login-logo">🏓</div>

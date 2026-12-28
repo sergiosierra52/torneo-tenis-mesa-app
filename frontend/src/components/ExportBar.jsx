@@ -5,7 +5,8 @@ import { useTorneo } from '../context/TorneoContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useUI } from '../context/UIContext.jsx';
 
-const BG = '#eef4fa';
+// Las exportaciones salen siempre en claro, para imprimirlas y compartirlas
+const OPCIONES = { backgroundColor: '#eef4fa', scale: 2, onclone: (doc) => doc.documentElement.removeAttribute('data-oscuro') };
 
 /* Exportación a PNG (vista actual) y PDF (grupos + cuadro) */
 export default function ExportBar({ s, vista }) {
@@ -32,7 +33,7 @@ export default function ExportBar({ s, vista }) {
     setBusy('png');
     try {
       const html2canvas = (await import('html2canvas')).default;
-      const canvas = await html2canvas(el, { backgroundColor: BG, scale: 2 });
+      const canvas = await html2canvas(el, OPCIONES);
       const a = document.createElement('a');
       a.download = `torneo-tenis-mesa-${vista}.png`; a.href = canvas.toDataURL('image/png'); a.click();
     } finally { setBusy(''); }
@@ -57,7 +58,7 @@ export default function ExportBar({ s, vista }) {
       const seccion = async (id, titulo) => {
         const el = document.getElementById(id);
         if (!el) return false;
-        const canvas = await html2canvas(el, { backgroundColor: BG, scale: 2 });
+        const canvas = await html2canvas(el, OPCIONES);
         const w = ancho - 80;
         const escala = canvas.width / w;
         let origenY = 0;

@@ -72,7 +72,7 @@ function Contenido() {
       {modal === 'grupos' && <EditorGrupos onClose={() => setModal(null)} />}
       {modal === 'categorias' && <Modal wide onClose={() => setModal(null)} title="Categorías de jugadores"><GestorCategorias /></Modal>}
 
-      <footer className="no-print" style={{ textAlign: 'center', padding: '1.5rem', fontSize: '0.75rem', color: 'rgba(16,34,63,0.65)' }}>
+      <footer className="no-print" style={{ textAlign: 'center', padding: '1.5rem', fontSize: '0.75rem', color: 'rgba(var(--tinta),0.65)' }}>
         Datos guardados en el servidor (Supabase) · Torneo de Tenis de Mesa
       </footer>
     </>

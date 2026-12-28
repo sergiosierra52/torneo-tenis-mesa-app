@@ -26,7 +26,7 @@ export function UIProvider({ children }) {
         <Modal maxWidth="460px" onClose={() => cerrar(false)}>
           <div style={{ fontSize: '2.2rem', marginBottom: '0.75rem' }}>{dlg.opts.icono || '⚠️'}</div>
           <h4 className="modal-titulo">{dlg.opts.titulo || '¿Confirmar?'}</h4>
-          <p style={{ marginTop: '0.75rem', color: 'rgba(16,34,63,0.85)', lineHeight: 1.65, whiteSpace: 'pre-line' }}>{dlg.opts.mensaje}</p>
+          <p style={{ marginTop: '0.75rem', color: 'rgba(var(--tinta),0.85)', lineHeight: 1.65, whiteSpace: 'pre-line' }}>{dlg.opts.mensaje}</p>
           <div style={{ display: 'flex', gap: '1rem', marginTop: '1.5rem', flexWrap: 'wrap' }}>
             <button className="btn-primary" style={dlg.opts.peligro ? { background: 'var(--peligro)' } : undefined} onClick={() => cerrar(true)}>{dlg.opts.textoOk || 'Confirmar'}</button>
             <button className="btn-outline" onClick={() => cerrar(false)}>Cancelar</button>

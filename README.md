@@ -83,6 +83,7 @@ ADMIN_USERNAME=admin ADMIN_PASSWORD='TuClaveSegura1*' npm run create-admin
 
 - **Registro de jugadores:** solo piden nombre completo y una contraseña de mínimo 4 caracteres (los administradores, 8). La cuenta queda **pendiente** hasta que el administrador la aprueba en *Administración → Usuarios*.
 - **Mesas:** el administrador indica cuántas mesas hay (al sortear o con − / + en la vista *Mesas*); sin indicarlo, hay una por grupo. Cada mesa muestra quién juega, quién sigue, los resultados y la clasificación. Si hay más grupos que mesas, los grupos comparten mesa y se alternan.
+- **Modo oscuro:** se cambia con el botón de luna o sol y queda guardado en cada dispositivo. El PNG, el PDF y la impresión salen siempre en claro.
 - **Por revisar:** lo que anota un jugador cuenta de inmediato y aparece en *Mesas* para que el administrador lo confirme o lo corrija.
 - **Ranking:** puntos tipo Elo calculados con todos los torneos guardados. Cada jugador arranca con los puntos de su primera categoría (1000 la más baja, +200 por cada nivel) y desde 5 partidos se sugiere subir o bajar. El cambio lo aplica el administrador en *Administración → Ranking*.
 - **Mi cuadro:** la cuenta se une al jugador por el **nombre completo** (sin importar tildes ni mayúsculas), así que debe ser igual al de la inscripción. En grupos anota cualquier jugador del grupo; en eliminación, solo los dos rivales. Un resultado guardado solo lo corrige el administrador, y queda en la auditoría quién lo anotó.

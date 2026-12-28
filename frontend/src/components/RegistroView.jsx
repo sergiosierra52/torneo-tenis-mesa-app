@@ -7,8 +7,8 @@ import { calcularNumeroDeGrupos } from '../lib/engine.js';
 import { resumenCategorias } from '../lib/draw.js';
 import { ChipCategoria, OpcionesCategoria } from './Avisos.jsx';
 
-const lbl = { display: 'block', marginBottom: '0.4rem', fontSize: '0.8rem', fontWeight: 600, color: 'rgba(16,34,63,0.8)' };
-const radioBox = { display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'rgba(255,255,255,0.65)', border: '1px solid rgba(16,34,63,0.14)', borderRadius: '0.75rem', padding: '0.6rem 1rem', cursor: 'pointer', fontSize: '0.88rem' };
+const lbl = { display: 'block', marginBottom: '0.4rem', fontSize: '0.8rem', fontWeight: 600, color: 'rgba(var(--tinta),0.8)' };
+const radioBox = { display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'rgba(var(--papel),0.65)', border: '1px solid rgba(var(--tinta),0.14)', borderRadius: '0.75rem', padding: '0.6rem 1rem', cursor: 'pointer', fontSize: '0.88rem' };
 
 /* PASO 1 · Registro de jugadores y configuración del sorteo (solo administrador) */
 export default function RegistroView({ onGestionarCategorias }) {
@@ -121,7 +121,7 @@ export default function RegistroView({ onGestionarCategorias }) {
             <Users size={15} /> <span>{pendientes.length ? `Agregar jugadores guardados (${pendientes.length})` : 'No hay más jugadores guardados'}</span>
           </button>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', maxHeight: 340, overflowY: 'auto' }} className="scrollbar-fina">
-            {t.players.length === 0 && <p style={{ color: 'rgba(16,34,63,0.7)', fontSize: '0.9rem' }}>Aún no has agregado jugadores. Agrega al menos 4 para comenzar.</p>}
+            {t.players.length === 0 && <p style={{ color: 'rgba(var(--tinta),0.7)', fontSize: '0.9rem' }}>Aún no has agregado jugadores. Agrega al menos 4 para comenzar.</p>}
             {t.players.map((p) => (
               <div className="player-chip" key={p.id}>
                 <span className="chip-nombre">{p.name}</span>
@@ -137,7 +137,7 @@ export default function RegistroView({ onGestionarCategorias }) {
           <label htmlFor="nombreTorneo" style={lbl}>Nombre del torneo (opcional)</label>
           <input id="nombreTorneo" type="text" placeholder="Ej. Torneo de noviembre" style={{ marginBottom: '1.1rem' }} value={f.torneo || ''} onChange={(e) => setF({ ...f, torneo: e.target.value })} />
 
-          <p style={{ fontSize: '0.82rem', fontWeight: 600, color: 'rgba(16,34,63,0.8)', marginBottom: '0.5rem' }}>Definir grupos por:</p>
+          <p style={{ fontSize: '0.82rem', fontWeight: 600, color: 'rgba(var(--tinta),0.8)', marginBottom: '0.5rem' }}>Definir grupos por:</p>
           <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
             <label style={radioBox}><input type="radio" name="modoGrupos" style={{ width: 'auto' }} checked={f.mode === 'porGrupos'} onChange={() => setF({ ...f, mode: 'porGrupos' })} /> Número de grupos</label>
             <label style={radioBox}><input type="radio" name="modoGrupos" style={{ width: 'auto' }} checked={f.mode === 'porTamano'} onChange={() => setF({ ...f, mode: 'porTamano' })} /> Jugadores por grupo</label>
@@ -163,7 +163,7 @@ export default function RegistroView({ onGestionarCategorias }) {
               })}
             </div>
             <div className="lista-cat-jugadores scrollbar-fina">
-              {t.players.length === 0 && <p style={{ color: 'rgba(16,34,63,0.7)', fontSize: '0.85rem' }}>Agrega jugadores para asignarles una categoría.</p>}
+              {t.players.length === 0 && <p style={{ color: 'rgba(var(--tinta),0.7)', fontSize: '0.85rem' }}>Agrega jugadores para asignarles una categoría.</p>}
               {t.players.map((p) => (
                 <div className="fila-categoria" key={p.id}>
                   <span className="fila-categoria-nombre">{p.name}</span>
@@ -178,13 +178,13 @@ export default function RegistroView({ onGestionarCategorias }) {
             </div>
           </div>
 
-          <p style={{ marginTop: '1rem', fontSize: '0.85rem', color: 'rgba(16,34,63,0.75)', background: 'rgba(255,255,255,0.6)', borderRadius: '0.75rem', padding: '0.75rem 1rem' }}>
+          <p style={{ marginTop: '1rem', fontSize: '0.85rem', color: 'rgba(var(--tinta),0.75)', background: 'rgba(var(--papel),0.6)', borderRadius: '0.75rem', padding: '0.75rem 1rem' }}>
             {total >= 2 ? `Se crearán ${numGrupos} grupo${numGrupos !== 1 ? 's' : ''} con ${total} jugador${total !== 1 ? 'es' : ''}.` : 'Agrega jugadores para ver la vista previa.'}
           </p>
           <button className="btn-primary" style={{ width: '100%', marginTop: '1.25rem', padding: '0.9rem' }} disabled={total < 4} onClick={sortear}>
             <Shuffle size={18} /> Sortear y crear fase de grupos
           </button>
-          <p style={{ marginTop: '0.6rem', fontSize: '0.78rem', color: 'rgba(16,34,63,0.68)', textAlign: 'center' }}>Se necesitan al menos 4 jugadores registrados.</p>
+          <p style={{ marginTop: '0.6rem', fontSize: '0.78rem', color: 'rgba(var(--tinta),0.68)', textAlign: 'center' }}>Se necesitan al menos 4 jugadores registrados.</p>
         </div>
       </div>
     </section>

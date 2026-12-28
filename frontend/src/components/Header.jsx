@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useTorneo } from '../context/TorneoContext.jsx';
 import { useUI } from '../context/UIContext.jsx';
 import { partidosPorRevisar } from '../lib/engine.js';
+import BotonTema from './BotonTema.jsx';
 import PerfilModal from './PerfilModal.jsx';
 
 const ORDEN = ['registro', 'grupos', 'bracket'];
@@ -51,9 +52,9 @@ export default function Header() {
     <header className="no-print">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 lg:px-6 gap-4">
         <div className="flex items-center gap-3 min-w-0">
-          <div style={{ background: 'var(--red)', width: 42, height: 42, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', flexShrink: 0, boxShadow: '0 0 20px rgba(21,87,214,0.4)' }}>🏓</div>
+          <div style={{ background: 'var(--red)', width: 42, height: 42, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', flexShrink: 0, boxShadow: '0 0 20px rgba(var(--azul),0.4)' }}>🏓</div>
           <div className={'min-w-0 marca-texto' + (isAdmin ? ' admin' : '')}>
-            <p className="marca-eyebrow" style={{ fontSize: '0.68rem', color: 'rgba(16,34,63,0.72)', letterSpacing: '0.15em', textTransform: 'uppercase' }}>Gestor de Competición</p>
+            <p className="marca-eyebrow" style={{ fontSize: '0.68rem', color: 'rgba(var(--tinta),0.72)', letterSpacing: '0.15em', textTransform: 'uppercase' }}>Gestor de Competición</p>
             <h1 style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: '1.25rem', letterSpacing: '0.05em', color: 'var(--ink)', lineHeight: 1 }}>Torneo de Tenis de Mesa</h1>
           </div>
         </div>
@@ -71,6 +72,7 @@ export default function Header() {
               <RotateCcw size={15} /> <span className="hidden sm:inline">Reiniciar</span>
             </button>
           )}
+          <BotonTema />
           <button className="btn-outline" style={{ padding: '0.55rem 0.8rem', fontSize: '0.85rem' }} onClick={() => setPerfil(true)} aria-label="Mi perfil" title={`${user.nombre} ${user.apellido}`}>
             <UserCircle2 size={16} /> <span className={`rol-badge ${user.rol} hidden sm:inline-flex`}>{user.rol}</span>
           </button>

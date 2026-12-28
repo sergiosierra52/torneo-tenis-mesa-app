@@ -105,7 +105,7 @@ export default function UsuariosTab() {
           {usuarios.map((u) => (
             <div className={'fila-usuario' + (u.estado === 'inactivo' ? ' estado-inactivo' : '')} key={u.id}>
               <div className="u-nombre">{u.nombre} {u.apellido}<small>@{u.username}{correoVisible(u.email) && ` · ${u.email}`}</small></div>
-              <div><span className={`rol-badge ${u.rol?.nombre}`}>{u.rol?.nombre}</span> <small style={{ color: 'rgba(16,34,63,0.72)', display: 'block', marginTop: '0.25rem' }}>Último acceso: {fechaHora(u.ultimo_acceso)}</small></div>
+              <div><span className={`rol-badge ${u.rol?.nombre}`}>{u.rol?.nombre}</span> <small style={{ color: 'rgba(var(--tinta),0.72)', display: 'block', marginTop: '0.25rem' }}>Último acceso: {fechaHora(u.ultimo_acceso)}</small></div>
               <button className="btn-icon" onClick={() => setForm({ id: u.id, nombre: u.nombre, apellido: u.apellido, email: u.email, username: u.username, rol_id: String(u.rol?.id), rolPrevio: u.rol?.nombre, password: '' })} title="Editar" aria-label="Editar"><Pencil size={15} /></button>
               <button className="btn-icon" onClick={() => setPw({ id: u.id, username: u.username, rol: u.rol?.nombre, password: '' })} title="Restablecer contraseña" aria-label="Restablecer contraseña"><KeyRound size={15} /></button>
               <div style={{ display: 'flex', gap: '0.4rem' }}>

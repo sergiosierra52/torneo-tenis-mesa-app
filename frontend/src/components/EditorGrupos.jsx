@@ -74,7 +74,7 @@ export default function EditorGrupos({ onClose }) {
               {analisis.tamanoDesigual && <li>Los grupos difieren en más de 1 jugador.</li>}
               {plan.perdidos > 0 && <li className="txt-error">Se perderán {plan.perdidos} resultado(s) ya registrados.</li>}
             </ul>
-          ) : <p style={{ color: '#12703a' }}>Distribución equilibrada.</p>}
+          ) : <p style={{ color: 'var(--verde-ink)' }}>Distribución equilibrada.</p>}
         </>) : <p>Sin cambios pendientes. Usa «Mover a…» en cada jugador.</p>}
       </div>
       <div className="modal-acciones">

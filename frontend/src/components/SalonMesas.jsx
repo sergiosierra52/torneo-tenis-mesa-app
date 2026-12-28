@@ -6,6 +6,7 @@ import { useUI } from '../context/UIContext.jsx';
 import { calcularTabla, jugadorDeCuenta } from '../lib/engine.js';
 import { cantidadDeMesas, MAX_MESAS, mesaDeJugador, partidoEnJuego, puedeAnotar, repartirMesas } from '../lib/mesas.js';
 
+import { EscenaLado, EscenaMesa } from './EscenaMesa.jsx';
 import FilaPartido from './FilaPartido.jsx';
 import PorRevisar from './PorRevisar.jsx';
 import ResumenTorneo from './ResumenTorneo.jsx';
@@ -19,8 +20,8 @@ function estadoDeMesa(mesa) {
   return mesa.jugados.length ? ['fin', 'Terminada'] : ['libre', 'Libre'];
 }
 
-/* La mesa grande: cada jugador en su lado y el marcador escrito sobre la propia mesa */
-function MesaGrande({ s, p, nombre, editable }) {
+/* La mesa grande en 3D: cada jugador en su lado y, debajo, el marcador */
+function MesaGrande({ s, p, nombre, editable, jugando }) {
   const T = useTorneo();
   const { isAdmin } = useAuth();
   const { toast, confirmar } = useUI();
@@ -61,6 +62,7 @@ function MesaGrande({ s, p, nombre, editable }) {
   );
   return (
     <form onSubmit={guardar}>
+      <EscenaLado jugando={jugando} />
       <div className="mesa-grande">
         {lado(m.p1, a, setA)}
         {lado(m.p2, b, setB)}
@@ -109,7 +111,7 @@ function DentroDeMesa({ s, mesa, yoId, onSalir }) {
 
       {actual && (<>
         <p className="mesa-etapa">{actual === enJuego ? 'Se está jugando' : 'Partido elegido'} · {actual.etapa}</p>
-        <MesaGrande key={actual.m.id} s={s} p={actual} nombre={nombre} editable={anotable(actual)} />
+        <MesaGrande key={actual.m.id} s={s} p={actual} nombre={nombre} editable={anotable(actual)} jugando={actual === enJuego} />
       </>)}
       {!actual && <p className="mesa-vacia">{mesa.jugados.length ? 'Ya se jugaron todos los partidos de esta mesa.' : 'Esta mesa está libre.'}</p>}
 
@@ -160,7 +162,7 @@ function DentroDeMesa({ s, mesa, yoId, onSalir }) {
   );
 }
 
-/* El salón visto desde arriba. Al tocar una mesa la vista se hunde en ella. */
+/* El salón con sus mesas en 3D. Al tocar una mesa la vista se hunde en ella. */
 export default function SalonMesas({ s, mesaInicial, onMesa }) {
   const T = useTorneo();
   const { user, isAdmin } = useAuth();
@@ -227,9 +229,8 @@ export default function SalonMesas({ s, mesaInicial, onMesa }) {
                 <span className={`mesa-pill ${clase}`}>{etiqueta}</span>
                 <span className="mesa-tablero">
                   <span className="mesa-jugador">{p ? nombre(p.m.p1) : ''}</span>
-                  <span className="mesa-red" />
+                  <EscenaMesa jugando={!!p} />
                   <span className="mesa-jugador">{p ? nombre(p.m.p2) : ''}</span>
-                  {p && <span className="mesa-pelota" />}
                 </span>
                 <span className="mesa-pie"><strong>Mesa {mesa.n}{esMia && ' · la tuya'}</strong>
                   <small>{mesa.grupos.map((g) => g.name).join(' y ') || p?.etapa || '\u00a0'}</small>

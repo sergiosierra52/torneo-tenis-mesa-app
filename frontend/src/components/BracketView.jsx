@@ -67,7 +67,7 @@ export default function BracketView({ s, readOnly, onEditarClasificados, onRehac
         <span className="section-eyebrow">Paso 3</span>
         <h2 style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 'clamp(2rem,5vw,3rem)', color: 'var(--ink)', marginTop: '0.4rem' }}>Cuadro de eliminación directa</h2>
         <div className="accent-line" style={{ marginTop: '1rem' }} />
-        <p style={{ marginTop: '0.75rem', fontSize: '0.85rem', color: 'rgba(16,34,63,0.72)' }}>Los clasificados fueron sembrados automáticamente. Los "byes" se asignaron priorizando a los primeros puestos de grupo.</p>
+        <p style={{ marginTop: '0.75rem', fontSize: '0.85rem', color: 'rgba(var(--tinta),0.72)' }}>Los clasificados fueron sembrados automáticamente. Los "byes" se asignaron priorizando a los primeros puestos de grupo.</p>
       </div>
 
       {!readOnly && (
