@@ -729,66 +729,24 @@ input[type="checkbox"] { accent-color: var(--red); width: 1.05rem; height: 1.05r
 .mesa-jugador:last-child { align-self: start; }
 .mesa-jugador:empty { visibility: hidden; }
 
-/* Mesa en 3D y jugadores */
-.escena { display: block; width: 100%; overflow: visible; transition: transform 0.25s, filter 0.25s; }
-.escena.lado { max-width: 640px; margin: 0 auto; }
-.esc-tapa { fill: #2369d6; stroke: #fff; stroke-width: 3; stroke-linejoin: round; transition: stroke 0.2s; }
-.esc-brillo { fill: #fff; opacity: 0.09; }
-.esc-canto { fill: #123f88; }
-.esc-canto.claro { fill: #0d3070; }
-.esc-linea { stroke: #fff; stroke-width: 1.5; }
-.esc-pata { stroke: #55688a; stroke-width: 5; stroke-linecap: round; fill: none; }
-.esc-red { fill: #14233c; opacity: 0.55; }
-.esc-red-borde { stroke: #fff; stroke-width: 2.5; fill: none; }
-.esc-poste { stroke: #14233c; stroke-width: 3.5; stroke-linecap: round; }
-.esc-sombra { fill: rgba(var(--sombra),0.2); }
-.esc-piel { fill: #d9a077; }
-.esc-piel-linea { stroke: #d9a077; stroke-linecap: round; stroke-linejoin: round; fill: none; }
-.esc-pelo { fill: #3a2620; }
-.esc-short { fill: #4a5f85; }
-.esc-raqueta { fill: #d3213f; stroke: #7a1226; stroke-width: 1.5; }
-.esc-bola { fill: #fff; stroke: var(--gold); stroke-width: 2.5; }
-:root[data-oscuro] .esc-tapa { fill: #2f7bf2; }
-:root[data-oscuro] .esc-pelo { fill: #9a6742; }
-:root[data-oscuro] .esc-pata { stroke: #8195ba; }
-:root[data-oscuro] .esc-poste { stroke: #a9bbdb; }
-:root[data-oscuro] .esc-sombra { fill: rgba(0,0,0,0.5); }
-:root[data-oscuro] .mesa .escena { filter: drop-shadow(0 0 16px rgba(47,123,242,0.35)); }
+/* Mesa y jugadores en 3D: hojas de 36 cuadros (6×6 en el salón, 4×9 de lado) */
+.mesa-tablero { border: 2px solid transparent; border-radius: 1.1rem; padding: 0.4rem 0.3rem; transition: transform 0.25s, border-color 0.2s, background 0.2s, box-shadow 0.2s; }
+.escena { --t: 1.9s; --desfase: 0s; display: block; width: 100%; background-repeat: no-repeat; background-position: 0 0; }
+.salon-3d { aspect-ratio: 400 / 460; background-size: 600% 600%; }
+.lado-3d { aspect-ratio: 760 / 340; max-width: 640px; margin: 0 auto; background-size: 400% 900%; }
+.viva { animation: cuadro-x calc(var(--t) / 6) steps(6) var(--desfase) infinite, cuadro-y var(--t) steps(6) var(--desfase) infinite; }
+.lado-3d.viva { animation: lado-x calc(var(--t) / 9) steps(4) infinite, lado-y var(--t) steps(9) infinite; }
+@keyframes cuadro-x { from { background-position-x: 0; } to { background-position-x: 120%; } }
+@keyframes cuadro-y { from { background-position-y: 0; } to { background-position-y: 120%; } }
+@keyframes lado-x { from { background-position-x: 0; } to { background-position-x: 133.3333%; } }
+@keyframes lado-y { from { background-position-y: 0; } to { background-position-y: 112.5%; } }
+:root[data-oscuro] .mesa-tablero, :root[data-oscuro] .mesa-escenario { background: radial-gradient(ellipse 49% 40% at 50% 56%, rgba(104,150,240,0.34), transparent); }
 
-.mesa:hover .escena, .mesa:focus-visible .escena { transform: translateY(-6px) scale(1.03); }
-.mesa:active .escena { transform: scale(0.96); }
+.mesa:hover .mesa-tablero, .mesa:focus-visible .mesa-tablero { transform: translateY(-4px); }
+.mesa:active .mesa-tablero { transform: scale(0.97); }
 .mesa:focus-visible { outline: 3px solid var(--gold); outline-offset: 6px; border-radius: 0.75rem; }
-.mesa:hover .esc-tapa, .mesa:focus-visible .esc-tapa, .mesa.mia .esc-tapa { stroke: var(--gold); stroke-width: 5; }
-.mesa.mia .escena, .mesa:hover .escena, :root[data-oscuro] .mesa.mia .escena, :root[data-oscuro] .mesa:hover .escena { filter: drop-shadow(0 0 10px rgba(245,138,31,0.6)); }
-.mesa.libre .escena, .mesa.fin .escena { opacity: 0.6; }
-
-/* Peloteo: 2,2 s de ida y vuelta; cada brazo golpea cuando le llega la pelota */
-.viva .esc-bola-x, .viva .esc-bola-y, .viva .esc-brazo, .viva .esc-cuerpo { animation: 2.2s linear infinite; }
-.viva .esc-bola-x { animation-name: bola-x; }
-.viva .esc-bola-y { animation-name: bola-y; }
-.viva.lado .esc-bola-x { animation-name: lado-x; }
-.viva.lado .esc-bola-y { animation-name: lado-y; }
-@keyframes bola-x { 0%, 100% { transform: translateX(128px); } 34% { transform: translateX(112px); } 50% { transform: translateX(119px); } 84% { transform: translateX(104px); } }
-@keyframes bola-y {
-  0%, 100% { transform: translateY(62px) scale(0.75); animation-timing-function: ease-out; }
-  12% { transform: translateY(56px) scale(0.8); animation-timing-function: ease-in; }
-  34% { transform: translateY(166px) scale(1); animation-timing-function: linear; }
-  50% { transform: translateY(212px) scale(1.15); animation-timing-function: ease-out; }
-  72% { transform: translateY(88px) scale(0.9); animation-timing-function: ease-in; }
-  84% { transform: translateY(110px) scale(0.8); animation-timing-function: ease-out; }
-}
-@keyframes lado-x { 0%, 100% { transform: translateX(71px); } 50% { transform: translateX(293px); } }
-@keyframes lado-y {
-  0%, 50%, 100% { transform: translateY(88px); animation-timing-function: ease-out; }
-  20%, 70% { transform: translateY(66px); animation-timing-function: ease-in; }
-  38%, 88% { transform: translateY(112px); animation-timing-function: ease-out; }
-}
-.esc-brazo { transform-origin: 9px -77px; }
-.viva .esc-brazo { animation-name: golpe; animation-timing-function: ease-in-out; }
-.viva .esc-cuerpo { animation-name: vaiven; animation-timing-function: ease-in-out; }
-.viva .cerca, .viva .der { animation-delay: -1.1s; }
-@keyframes golpe { 0%, 100% { transform: rotate(0deg); } 12% { transform: rotate(-34deg); } 45% { transform: rotate(8deg); } 85% { transform: rotate(26deg); } }
-@keyframes vaiven { 0%, 100% { transform: translateX(0); } 30% { transform: translateX(-4px); } 60% { transform: translate(-2px, 2px); } }
+.mesa:hover .mesa-tablero, .mesa:focus-visible .mesa-tablero, .mesa.mia .mesa-tablero { border-color: var(--gold); box-shadow: 0 0 20px rgba(245,138,31,0.4); }
+.mesa.libre .escena, .mesa.fin .escena { opacity: 0.75; }
 
 .mesa-pill { display: inline-flex; align-items: center; padding: 0.2rem 0.7rem; border-radius: 999px; background: var(--navy-mid); border: 1px solid rgba(var(--tinta),0.2); font-size: 0.76rem; font-weight: 700; }
 .mesa-pill.jugando { color: var(--sobre-gold); background: var(--gold); border-color: var(--gold); }
@@ -855,9 +813,8 @@ input[type="checkbox"] { accent-color: var(--red); width: 1.05rem; height: 1.05r
 }
 @media (max-width: 1400px) { .marca-texto.admin .marca-eyebrow { display: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .dentro-mesa, .escena * { animation: none !important; }
-  .esc-bola { display: none; }
-  .escena { transition: none; }
+  .dentro-mesa, .escena { animation: none !important; }
+  .mesa-tablero { transition: none; }
 }
 
 /* ───────── Cuentas por aprobar ───────── */

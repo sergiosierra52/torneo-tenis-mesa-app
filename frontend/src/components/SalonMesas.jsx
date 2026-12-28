@@ -6,7 +6,7 @@ import { useUI } from '../context/UIContext.jsx';
 import { calcularTabla, jugadorDeCuenta } from '../lib/engine.js';
 import { cantidadDeMesas, MAX_MESAS, mesaDeJugador, partidoEnJuego, puedeAnotar, repartirMesas } from '../lib/mesas.js';
 
-import { EscenaLado, EscenaMesa } from './EscenaMesa.jsx';
+import { EscenaLado, EscenaMesa, precargarLado } from './EscenaMesa.jsx';
 import FilaPartido from './FilaPartido.jsx';
 import PorRevisar from './PorRevisar.jsx';
 import ResumenTorneo from './ResumenTorneo.jsx';
@@ -62,7 +62,7 @@ function MesaGrande({ s, p, nombre, editable, jugando }) {
   );
   return (
     <form onSubmit={guardar}>
-      <EscenaLado jugando={jugando} />
+      <div className="mesa-escenario"><EscenaLado jugando={jugando} /></div>
       <div className="mesa-grande">
         {lado(m.p1, a, setA)}
         {lado(m.p2, b, setB)}
@@ -170,7 +170,7 @@ export default function SalonMesas({ s, mesaInicial, onMesa }) {
   const [zoom, setZoom] = useState(null);            // { n, x, y } mientras entra
   const salon = useRef(null);
   const reloj = useRef(null);
-  useEffect(() => () => clearTimeout(reloj.current), []);
+  useEffect(() => { precargarLado(); return () => clearTimeout(reloj.current); }, []);
 
   const mesas = repartirMesas(s);
   const yo = isAdmin ? null : jugadorDeCuenta(s.players, user);
@@ -229,7 +229,7 @@ export default function SalonMesas({ s, mesaInicial, onMesa }) {
                 <span className={`mesa-pill ${clase}`}>{etiqueta}</span>
                 <span className="mesa-tablero">
                   <span className="mesa-jugador">{p ? nombre(p.m.p1) : ''}</span>
-                  <EscenaMesa jugando={!!p} />
+                  <EscenaMesa jugando={!!p} n={mesa.n} />
                   <span className="mesa-jugador">{p ? nombre(p.m.p2) : ''}</span>
                 </span>
                 <span className="mesa-pie"><strong>Mesa {mesa.n}{esMia && ' · la tuya'}</strong>
