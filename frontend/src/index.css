@@ -206,6 +206,76 @@ select option { background: var(--navy-mid); }
 
 .matriz-scroll { overflow-x: auto; padding-bottom: 0.35rem; }
 
+/* ── Matriz de resultados (administrador) ── */
+.matriz-resultados { border-collapse: separate; border-spacing: 3px; font-size: 0.8rem; }
+
+.celda-esquina {
+  min-width: 150px; background: var(--navy-mid);
+  position: sticky; left: 0; top: 0; z-index: 3;
+  border-radius: 0.5rem;
+}
+
+.celda-header-row {
+  min-width: 150px; max-width: 190px; text-align: left; padding: 0.55rem 0.75rem;
+  background: #f4f8fc; border-radius: 0.5rem;
+  font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  position: sticky; left: 0; z-index: 2;
+}
+.celda-header-row.clasificado { background: #fdf0dd; box-shadow: inset 3px 0 0 var(--gold); }
+
+.celda-header-col {
+  width: 78px; min-width: 78px; height: 108px; padding: 0; vertical-align: bottom;
+  background: rgba(255,255,255,0.6); border-radius: 0.5rem; position: relative;
+}
+.celda-header-col.clasificado { background: rgba(240,180,41,0.14); box-shadow: inset 0 3px 0 0 var(--gold); }
+.celda-header-col .rot {
+  position: absolute; bottom: 10px; left: 14px; transform: rotate(-38deg); transform-origin: left bottom;
+  white-space: nowrap; font-weight: 700; color: var(--ink); font-size: 0.78rem;
+}
+
+.num-jugador {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 17px; height: 17px; border-radius: 50%; background: rgba(21,87,214,0.25);
+  color: var(--ink); font-size: 0.62rem; font-weight: 800; margin-right: 0.25rem;
+}
+
+.orden-partidos-lista { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.orden-partido { display: grid; grid-template-columns: 1.4rem 2.5rem minmax(0, 1fr) auto; align-items: center; gap: 0.4rem; padding: 0.45rem 0.55rem; border-radius: 0.5rem; background: rgba(255,255,255,0.57); font-size: 0.76rem; }
+.orden-partido strong { color: var(--ink); }
+.orden-partido-nombres { overflow: hidden; color: rgba(16,34,63,0.89); text-overflow: ellipsis; white-space: nowrap; }
+.orden-partido-estado { color: var(--gold-ink); font-size: 0.66rem; font-weight: 700; text-transform: uppercase; }
+.orden-partido.jugado .orden-partido-estado { color: #12703a; }
+
+.celda-diagonal {
+  min-width: 78px; height: 62px; border-radius: 0.5rem;
+  background: repeating-linear-gradient(-45deg, rgba(16,34,63,0.09), rgba(16,34,63,0.09) 5px, transparent 5px, transparent 10px);
+}
+
+.celda-partido {
+  min-width: 78px; height: 62px; border-radius: 0.5rem; text-align: center; position: relative;
+  background: rgba(255,255,255,0.56); border: 1px solid rgba(16,34,63,0.12);
+  transition: border-color 0.2s;
+}
+.celda-partido.celda-jugada { border-color: rgba(30,107,43,0.35); background: rgba(30,107,43,0.07); }
+.celda-partido.celda-jugada.gano-fila { background: rgba(240,180,41,0.1); border-color: rgba(240,180,41,0.4); }
+
+.marcador-jugado {
+  font-family: 'Bebas Neue', sans-serif; font-size: 1.15rem; color: var(--ink); padding-top: 0.5rem;
+}
+.celda-partido.gano-fila .marcador-jugado { color: var(--gold-ink); }
+.sep-marcador { color: rgba(16,34,63,0.68); font-size: 0.75rem; margin: 0 0.15rem; }
+
+.mini-marcador-form { display: flex; align-items: center; justify-content: center; gap: 0.1rem; padding-top: 0.45rem; }
+.mini-marcador-form .score-input { width: 2.1rem; padding: 0.3rem 0.1rem; font-size: 0.9rem; }
+
+.btn-editar-celda, .btn-guardar-celda {
+  width: 20px; height: 20px; border-radius: 50%; margin: 0.15rem auto 0; padding: 0;
+  background: rgba(255,255,255,0.66); border: 1px solid rgba(16,34,63,0.16);
+}
+.btn-guardar-celda { background: rgba(21,87,214,0.18); border-color: rgba(21,87,214,0.4); }
+
+.celda-header-row .cat-badge, .celda-header-col .cat-badge { font-size: 0.58rem; padding: 0.05rem 0.35rem; margin-left: 0.2rem; }
+
 .orden-partidos { margin: 0.9rem 0 1rem; padding: 0.85rem; border: 1px solid rgba(16,34,63,0.13); border-radius: 0.75rem; background: rgba(255,255,255,0.55); }
 .orden-partidos h5 { margin-bottom: 0.6rem; color: var(--gold-ink); font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
 .orden-partido-num { color: rgba(16,34,63,0.72); font-weight: 700; }
